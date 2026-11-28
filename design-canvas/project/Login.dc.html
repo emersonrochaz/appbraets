@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Entrar no Braets</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&amp;family=Figtree:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#B794FF}a:hover{color:#F7F2FF}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #B794FF;outline-offset:2px}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; padding: 96px 24px 32px; background: #140C2B; color: #F7F2FF; font-family: Figtree, sans-serif; display: flex; flex-direction: column; gap: 40px">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<h1 style="margin: 0; font-family: 'Lilita One', sans-serif; font-weight: 400; font-size: 76px; line-height: .9; color: #FFC83D">Braets</h1>
+<p style="margin: 0; color: #C2B6E2; font-size: 17px; line-height: 1.45">Eventos, mapa dos boxes e a Família Braets, num lugar só.</p>
+</div>
+<form style="display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="login-id" style="font-size: 14px; font-weight: 600; color: #C2B6E2">E-mail ou nome de usuário</label>
+<input id="login-id" type="text" value="nick.exemplo" style="height: 52px; box-sizing: border-box; padding: 0 16px; border-radius: 12px; border: 1px solid #43306E; background: #2E1F55; color: #F7F2FF; font-family: Figtree, sans-serif; font-size: 16px">
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="login-pass" style="font-size: 14px; font-weight: 600; color: #C2B6E2">Senha</label>
+<div style="display: flex; align-items: center; height: 52px; box-sizing: border-box; padding: 0 4px 0 16px; border-radius: 12px; border: 2px solid #B794FF; background: #2E1F55">
+<input id="login-pass" type="password" value="exemplo123" style="flex-grow: 1; border: 0; background: transparent; color: #F7F2FF; font-size: 16px; outline: none">
+<button type="button" aria-label="Mostrar senha" style="width: 44px; height: 44px; border: 0; background: transparent; color: #C2B6E2; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+</div>
+<a href="#" style="align-self: flex-end; font-weight: 600; font-size: 14px; padding: 8px 0">Esqueci minha senha</a>
+</div>
+<button type="button" style="height: 52px; border: 0; border-radius: 16px; background: #7C3AED; color: #FFFFFF; font-family: Figtree, sans-serif; font-weight: 700; font-size: 17px">Entrar</button>
+</form>
+<p style="margin: auto 0 0; color: #C2B6E2; font-size: 15px; line-height: 1.5">Ainda não tem conta? <a href="#" style="font-weight: 700">Criar conta</a><br><span style="color: #9E92C4; font-size: 14px">Quem chega entra na Lista de Espera até o Líder liberar.</span></p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Aba Social — Lista de Espera</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&amp;family=Figtree:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#B794FF}a:hover{color:#F7F2FF}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #B794FF;outline-offset:2px}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #140C2B; color: #F7F2FF; font-family: Figtree, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+
+<div role="status" style="padding: 12px 16px; background: #2E1F55; color: #F7F2FF; font-size: 14px; line-height: 1.4">Você está na <strong>Lista de Espera</strong>. Por enquanto dá para usar a parte social; o Líder decide quando você entra na Família Braets.</div>
+
+<div style="flex-grow: 1; padding: 20px 16px 12px; display: flex; flex-direction: column; gap: 18px; overflow: hidden">
+<h1 style="margin: 0; font-family: 'Lilita One', sans-serif; font-weight: 400; font-size: 32px">Perfis</h1>
+
+<section style="background: #21153F; border-radius: 24px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: baseline; justify-content: space-between">
+<span style="font-family: 'Lilita One', sans-serif; font-size: 34px; line-height: 1; color: #FFC83D">{{points}} pontos</span>
+<span style="font-size: 14px; color: #C2B6E2">para mandar presentes</span>
+</div>
+<sc-if value="{{ready}}" hint-placeholder-val="{{ true }}">
+<button type="button" style="height: 52px; border: 0; border-radius: 16px; background: #FFC83D; color: #1A1033; font-family: Figtree, sans-serif; font-weight: 700; font-size: 17px">Fazer check-in (+10 pontos)</button>
+</sc-if>
+<sc-if value="{{waiting}}" hint-placeholder-val="{{ false }}">
+<button type="button" disabled style="height: 52px; border: 0; border-radius: 16px; background: #2E1F55; color: #C2B6E2; font-family: Figtree, sans-serif; font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums">Próximo check-in em 1h 24min</button>
+</sc-if>
+</section>
+
+<a href="Perfil.dc.html" style="text-decoration: none; color: #F7F2FF; display: flex; align-items: center; gap: 12px">
+<span style="width: 48px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; background: #21153F; border-radius: 14px; padding: 6px 0"><span style="font-family: 'Lilita One', sans-serif; font-size: 22px; line-height: 1.1; color: #FFC83D">28</span><span style="font-size: 12px; font-weight: 700; color: #C2B6E2">nov</span></span>
+<span style="display: flex; flex-direction: column; gap: 2px"><strong style="font-size: 16px">Hoje é aniversário da MarMoto</strong><span style="font-size: 14px; color: #B794FF; font-weight: 700">Deixar um depoimento</span></span>
+</a>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<label for="busca" style="font-size: 14px; font-weight: 600; color: #C2B6E2">Buscar pelo nick</label>
+<input id="busca" type="search" placeholder="LunaRacer" style="height: 48px; box-sizing: border-box; padding: 0 16px; border-radius: 12px; border: 1px solid #43306E; background: #2E1F55; color: #F7F2FF; font-family: Figtree, sans-serif; font-size: 16px">
+</div>
+
+<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column">
+<sc-for list="{{people}}" as="p" hint-placeholder-count="4">
+<li><a href="Perfil.dc.html" style="text-decoration: none; color: #F7F2FF; display: flex; align-items: center; gap: 12px; padding: 8px 0; min-height: 44px">
+<span style="width: 40px; height: 40px; box-sizing: border-box; border-radius: 999px; border: 2px solid {{p.color}}; background: #2E1F55; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700">{{p.ini}}</span>
+<span style="flex-grow: 1; font-weight: 700; font-size: 16px">{{p.nick}}</span>
+<span style="padding: 2px 10px; border-radius: 999px; background: {{p.bg}}; color: {{p.color}}; font-weight: 700; font-size: 13px">{{p.role}}</span>
+</a></li>
+</sc-for>
+</ul>
+</div>
+
+<nav aria-label="Seções da Social" style="height: 80px; box-sizing: border-box; padding: 8px 8px 14px; background: #21153F; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr))">
+<a href="Waitlist.dc.html" aria-current="page" style="text-decoration: none; color: #F7F2FF; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 700"><span style="width: 56px; height: 32px; border-radius: 999px; background: #7C3AED; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.5-4 3-6 6.5-6s6 2 6.5 6"></path><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .7 3.3 2.6 3.5 6"></path></svg></span>Perfis</a>
+<a href="Chat.dc.html" style="text-decoration: none; color: #C2B6E2; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 600"><span style="width: 56px; height: 32px; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"></path></svg></span>Chat</a>
+<a href="#" style="text-decoration: none; color: #C2B6E2; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 600"><span style="width: 56px; height: 32px; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 21h16v-8H4zM6 13V9h12v4M12 9V5"></path><path d="M12 5c-.8-.8-.8-2 0-3 .8 1 .8 2.2 0 3z"></path></svg></span>Aniversários</a>
+<a href="#" style="text-decoration: none; color: #C2B6E2; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 600"><span style="width: 56px; height: 32px; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c.8-4.5 4-7 8-7s7.2 2.5 8 7"></path></svg></span>Meu perfil</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"checkinLiberado":{"editor":"boolean","default":true},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const ready = this.props.checkinLiberado ?? true;
+const roles = {
+L: ['Líder', '#FFC83D', 'rgba(255,200,61,.16)'],
+A: ['Admin', '#FF9E6B', 'rgba(255,158,107,.16)'],
+M: ['Moderador', '#5CC8FF', 'rgba(92,200,255,.16)'],
+B: ['Membro', '#B794FF', 'rgba(183,148,255,.16)']
+};
+const list = [['KA', 'Kaiser', 'L'], ['LR', 'LunaRacer', 'A'], ['RA', 'RaioAzul', 'M'], ['MA', 'MarMoto', 'B']];
+return {
+ready,
+waiting: !ready,
+points: ready ? 30 : 40,
+people: list.map((p) => ({ ini: p[0], nick: p[1], role: roles[p[2]][0], color: roles[p[2]][1], bg: roles[p[2]][2] }))
+};
+}
+}
+</script>
+</body>
+</html>

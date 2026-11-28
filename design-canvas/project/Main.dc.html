@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Sistema visual — Braets</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&amp;family=Figtree:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#B794FF}a:hover{color:#F7F2FF}
+</style>
+</helmet>
+<div style="width: 1800px; height: 980px; box-sizing: border-box; padding: 64px; background: #140C2B; color: #F7F2FF; font-family: Figtree, sans-serif; display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 64px">
+
+<section style="display: flex; flex-direction: column; gap: 28px">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<h1 style="margin: 0; font-family: 'Lilita One', sans-serif; font-weight: 400; font-size: 64px; line-height: 1; color: #FFC83D">Pôr do sol na praia</h1>
+<p style="margin: 0; max-width: 520px; color: #C2B6E2; font-size: 17px; line-height: 1.5">A paleta sai do mapa do jogo: a noite roxa, o sol dourado e o mar turquesa. Roxo é ação, sol é recompensa, mar é o que está vivo ou foi encontrado.</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border-radius: 24px; overflow: hidden">
+<div style="height: 150px; background: #140C2B; border: 1px solid #43306E; border-radius: 24px 0 0 0; padding: 14px; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px"><strong style="font-size: 15px">Noite</strong><span style="font-size: 13px; color: #9E92C4">#140C2B fundo</span></div>
+<div style="height: 150px; background: #21153F; padding: 14px; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px"><strong style="font-size: 15px">Uva</strong><span style="font-size: 13px; color: #9E92C4">#21153F superfície</span></div>
+<div style="height: 150px; background: #2E1F55; border-radius: 0 24px 0 0; padding: 14px; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px"><strong style="font-size: 15px">Uva clara</strong><span style="font-size: 13px; color: #C2B6E2">#2E1F55 campos</span></div>
+<div style="height: 150px; background: #7C3AED; padding: 14px; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px"><strong style="font-size: 15px; color: #FFFFFF">Roxo Sunday</strong><span style="font-size: 13px; color: #FFFFFF">#7C3AED ação</span></div>
+<div style="height: 150px; background: #FFC83D; color: #1A1033; padding: 14px; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px"><strong style="font-size: 15px">Sol</strong><span style="font-size: 13px">#FFC83D recompensa</span></div>
+<div style="height: 150px; background: #2CD3C4; color: #0E2A33; padding: 14px; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px"><strong style="font-size: 15px">Mar</strong><span style="font-size: 13px">#2CD3C4 encontrado, ao vivo</span></div>
+</div>
+<div style="display: flex; gap: 20px; flex-wrap: wrap; font-size: 15px">
+<span style="display: flex; align-items: center; gap: 8px"><span style="width: 16px; height: 16px; border-radius: 999px; background: #B794FF"></span>Lilás #B794FF, links e ícone ativo</span>
+<span style="display: flex; align-items: center; gap: 8px"><span style="width: 16px; height: 16px; border-radius: 999px; background: #FF7A6B"></span>Coral #FF7A6B, erro (botão #C2362C)</span>
+</div>
+<p style="margin: 0; color: #9E92C4; font-size: 15px">Texto #F7F2FF, secundário #C2B6E2, dica #9E92C4. Todos os pares passam AA.</p>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 28px">
+<h2 style="margin: 0; font-family: 'Lilita One', sans-serif; font-weight: 400; font-size: 36px">Lilita One e Figtree</h2>
+<p style="margin: 0; color: #C2B6E2; font-size: 17px; line-height: 1.5; max-width: 460px">Lilita One tem o peso e o arredondado do letreiro do jogo, e fica só em títulos e números. Figtree é calma e lê bem em tamanho pequeno.</p>
+<div style="display: flex; flex-direction: column; gap: 18px">
+<span style="font-family: 'Lilita One', sans-serif; font-size: 56px; line-height: 1; color: #FFC83D">12 de 20</span>
+<span style="font-family: 'Lilita One', sans-serif; font-size: 32px; line-height: 1.1">Mural</span>
+<span style="font-family: 'Lilita One', sans-serif; font-size: 22px; line-height: 1.2">Torneio de pesca</span>
+<span style="font-weight: 700; font-size: 17px">Confirmar presença</span>
+<span style="font-size: 16px; line-height: 1.5; max-width: 420px">Encontro no píer às 19h50. Levar vara nível 3 e isca dourada.</span>
+<span style="font-weight: 600; font-size: 14px; color: #C2B6E2">Sábado, 30/11 às 20:00</span>
+</div>
+<p style="margin: 0; color: #9E92C4; font-size: 14px">Sem caixa alta nem letras espaçadas. Rótulos em frase normal.</p>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 28px">
+<h2 style="margin: 0; font-family: 'Lilita One', sans-serif; font-weight: 400; font-size: 36px">A trilha de 20</h2>
+<p style="margin: 0; color: #C2B6E2; font-size: 17px; line-height: 1.5; max-width: 460px">O elemento que é só deste app: os 20 boxes do ciclo como contas de um colar. Aparece na Início e no BOX, sempre com os dados reais do ciclo.</p>
+<div role="img" aria-label="12 de 20 boxes encontrados" style="display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 8px; max-width: 460px">
+<sc-for list="{{beads}}" as="b" hint-placeholder-count="20">
+<span style="aspect-ratio: 1; border-radius: 999px; background: {{b.bg}}; border: {{b.border}}"></span>
+</sc-for>
+</div>
+<h3 style="margin: 12px 0 0; font-family: 'Lilita One', sans-serif; font-weight: 400; font-size: 22px">Cargos</h3>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; background: rgba(255,200,61,.16); color: #FFC83D; font-weight: 700; font-size: 14px"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"></path></svg>Líder</span>
+<span style="padding: 4px 12px; border-radius: 999px; background: rgba(255,158,107,.16); color: #FF9E6B; font-weight: 700; font-size: 14px">Admin</span>
+<span style="padding: 4px 12px; border-radius: 999px; background: rgba(92,200,255,.16); color: #5CC8FF; font-weight: 700; font-size: 14px">Moderador</span>
+<span style="padding: 4px 12px; border-radius: 999px; background: rgba(183,148,255,.16); color: #B794FF; font-weight: 700; font-size: 14px">Membro</span>
+<span style="padding: 4px 12px; border-radius: 999px; background: rgba(166,166,189,.16); color: #A6A6BD; font-weight: 700; font-size: 14px">Lista de Espera</span>
+</div>
+<h3 style="margin: 12px 0 0; font-family: 'Lilita One', sans-serif; font-weight: 400; font-size: 22px">Botões</h3>
+<div style="display: flex; flex-direction: column; gap: 10px; max-width: 360px">
+<button type="button" style="height: 52px; border: 0; border-radius: 16px; background: #7C3AED; color: #FFFFFF; font-family: Figtree, sans-serif; font-weight: 700; font-size: 17px">Confirmar presença</button>
+<button type="button" style="height: 52px; border: 0; border-radius: 16px; background: #FFC83D; color: #1A1033; font-family: Figtree, sans-serif; font-weight: 700; font-size: 17px">Fazer check-in (+10 pontos)</button>
+<div style="display: flex; gap: 10px">
+<button type="button" style="flex: 1; height: 52px; border: 2px solid #B794FF; border-radius: 16px; background: transparent; color: #B794FF; font-family: Figtree, sans-serif; font-weight: 700; font-size: 16px">Criar conta</button>
+<button type="button" style="flex: 1; height: 52px; border: 0; border-radius: 16px; background: #C2362C; color: #FFFFFF; font-family: Figtree, sans-serif; font-weight: 700; font-size: 16px">Remover evento</button>
+</div>
+</div>
+</section>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1800,"height":980}}'>
+class Component extends DCLogic {
+renderVals() {
+const beads = [];
+for (let n = 1; n <= 20; n++) {
+const found = n <= 12;
+beads.push({ bg: found ? '#2CD3C4' : 'transparent', border: found ? '0' : '2px solid #43306E' });
+}
+return { beads };
+}
+}
+</script>
+</body>
+</html>

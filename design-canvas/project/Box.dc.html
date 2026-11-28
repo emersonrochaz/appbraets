@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>BOX — mapa do ciclo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&amp;family=Figtree:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#B794FF}a:hover{color:#F7F2FF}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #B794FF;outline-offset:2px}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #140C2B; color: #F7F2FF; font-family: Figtree, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+
+<header style="padding: 20px 16px 14px; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: #C2B6E2">Ciclo da noite <span style="display: inline-flex; align-items: center; gap: 4px; color: #2CD3C4; font-weight: 700"><span style="width: 8px; height: 8px; border-radius: 999px; background: #2CD3C4"></span>ao vivo</span></span>
+<h1 style="margin: 0; font-family: 'Lilita One', sans-serif; font-weight: 400; font-size: 44px; line-height: 1; color: #FFC83D">{{foundCount}} de 20</h1>
+</div>
+<span style="font-size: 14px; color: #C2B6E2; text-align: right; line-height: 1.35">Vira às 9h<br><span style="font-variant-numeric: tabular-nums; color: #F7F2FF; font-weight: 700">faltam 3h 12min</span></span>
+</header>
+
+<div style="position: relative; height: 320px; overflow: hidden; background: #2E1F55">
+<img src="/_blob/862d2d3346cb1386ba27231d4b936905" alt="Mapa da cidade com os boxes encontrados neste ciclo" style="position: absolute; left: 0; top: -100px; width: 480px; height: 480px">
+<svg aria-hidden="true" width="390" height="320" viewBox="0 0 390 320" style="position: absolute; left: 0; top: 0"><polyline points="{{routePoints}}" fill="none" stroke="#140C2B" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity=".55"></polyline><polyline points="{{routePoints}}" fill="none" stroke="#FFC83D" stroke-width="3" stroke-dasharray="7 6" stroke-linecap="round" stroke-linejoin="round"></polyline></svg>
+<sc-for list="{{pins}}" as="p" hint-placeholder-count="12">
+<span style="position: absolute; left: {{p.left}}px; top: {{p.top}}px; width: 28px; height: 28px; border-radius: 999px 999px 999px 0; transform: rotate(-45deg); background: {{p.bg}}; border: 2px solid #F7F2FF; box-shadow: {{p.glow}}; display: flex; align-items: center; justify-content: center"><span style="transform: rotate(45deg); font-family: 'Lilita One', sans-serif; font-size: 13px; color: {{p.ink}}">{{p.n}}</span></span>
+</sc-for>
+<span style="position: absolute; left: 313px; top: 204px; width: 28px; height: 28px; border-radius: 999px 999px 999px 0; transform: rotate(-45deg); background: rgba(20,12,43,.75); border: 2px dashed #FFC83D; display: flex; align-items: center; justify-content: center"><span style="transform: rotate(45deg); font-family: 'Lilita One', sans-serif; font-size: 13px; color: #FFC83D">7</span></span>
+<div style="position: absolute; left: 12px; right: 12px; bottom: 12px; padding: 6px 6px 6px 16px; border-radius: 18px; background: #21153F; box-shadow: 0 6px 20px rgba(0,0,0,.45); display: flex; align-items: center; gap: 4px">
+<span style="flex-grow: 1; font-weight: 700; font-size: 16px">O box 7 estava aqui?</span>
+<button type="button" style="height: 44px; padding: 0 12px; border: 0; background: transparent; color: #B794FF; font-family: Figtree, sans-serif; font-weight: 700; font-size: 15px">Mover</button>
+<button type="button" style="height: 44px; padding: 0 16px; border: 0; border-radius: 14px; background: #7C3AED; color: #FFFFFF; font-family: Figtree, sans-serif; font-weight: 700; font-size: 15px">Marcar</button>
+</div>
+</div>
+
+<section style="flex-grow: 1; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 16px; font-weight: 700">Qual box você encontrou?</h2>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{chips}}" as="c" hint-placeholder-count="20">
+<button type="button" aria-label="{{c.label}}" aria-pressed="{{c.pressed}}" style="height: 44px; border-radius: 999px; box-sizing: border-box; border: {{c.border}}; background: {{c.bg}}; color: {{c.color}}; box-shadow: {{c.shadow}}; font-family: 'Lilita One', sans-serif; font-size: 18px; padding: 0; display: flex; align-items: center; justify-content: center; gap: 4px">{{c.mark}}{{c.n}}</button>
+</sc-for>
+</div>
+</section>
+
+<nav aria-label="Navegação principal" style="height: 80px; box-sizing: border-box; padding: 8px 8px 14px; background: #21153F; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr))">
+<a href="Inicio.dc.html" style="text-decoration: none; color: #C2B6E2; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 600"><span style="width: 56px; height: 32px; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"></path></svg></span>Início</a>
+<a href="Mural.dc.html" style="text-decoration: none; color: #C2B6E2; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 600"><span style="width: 56px; height: 32px; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg></span>Mural</a>
+<a href="Box.dc.html" aria-current="page" style="text-decoration: none; color: #F7F2FF; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 700"><span style="width: 56px; height: 32px; border-radius: 999px; background: #7C3AED; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"></path><path d="M3 7.5 12 12l9-4.5M12 12v9"></path></svg></span>BOX</a>
+<a href="Waitlist.dc.html" style="text-decoration: none; color: #C2B6E2; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 600"><span style="width: 56px; height: 32px; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"></path></svg></span>Social</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const order = [1, 2, 3, 4, 5, 6, 8, 9, 11, 13, 15, 16];
+const pts = [[240,69],[278,131],[247,144],[213,111],[184,89],[138,102],[120,155],[111,195],[129,233],[196,47],[324,195],[338,89]];
+const last = order.length - 1;
+const pins = order.map((n, i) => ({
+n,
+left: pts[i][0] - 14,
+top: pts[i][1] - 34,
+bg: i === last ? '#FFC83D' : '#7C3AED',
+ink: i === last ? '#1A1033' : '#FFFFFF',
+glow: i === last ? '0 0 0 4px rgba(255,200,61,.35)' : '0 2px 6px rgba(0,0,0,.45)'
+}));
+const routePoints = pts.map((p) => p[0] + ',' + p[1]).join(' ');
+const chips = [];
+for (let n = 1; n <= 20; n++) {
+const found = order.includes(n);
+const sel = n === 7;
+chips.push({
+n,
+mark: found ? '✓ ' : '',
+pressed: sel ? 'true' : 'false',
+label: 'Box ' + n + (found ? ', já encontrado' : sel ? ', selecionado' : ''),
+bg: found ? 'rgba(44,211,196,.14)' : sel ? '#7C3AED' : 'transparent',
+color: found ? '#2CD3C4' : '#F7F2FF',
+border: found ? '0' : sel ? '0' : '2px solid #43306E',
+shadow: sel ? '0 0 0 3px rgba(183,148,255,.45)' : 'none'
+});
+}
+return { pins, routePoints, chips, foundCount: order.length };
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Administração</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&amp;family=Figtree:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#B794FF}a:hover{color:#F7F2FF}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #B794FF;outline-offset:2px}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #140C2B; color: #F7F2FF; font-family: Figtree, sans-serif; display: flex; flex-direction: column; position: relative; overflow: hidden">
+<div style="flex-grow: 1; padding: 24px 16px 12px; display: flex; flex-direction: column; gap: 16px; overflow: hidden">
+
+<header style="display: flex; align-items: center; justify-content: space-between">
+<h1 style="margin: 0; font-family: 'Lilita One', sans-serif; font-weight: 400; font-size: 32px">Administração</h1>
+<span style="padding: 4px 12px; border-radius: 999px; background: {{roleBg}}; color: {{roleColor}}; font-weight: 700; font-size: 13px">{{roleLabel}}</span>
+</header>
+
+<nav aria-label="Listas" style="display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: #21153F">
+<a href="#" style="flex: 1; height: 40px; border-radius: 999px; color: #C2B6E2; text-decoration: none; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px">Membros 42</a>
+<a href="#" aria-current="page" style="flex: 1.15; height: 40px; border-radius: 999px; background: #7C3AED; color: #FFFFFF; text-decoration: none; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px">Na espera 7</a>
+<a href="#" style="flex: 0.9; height: 40px; border-radius: 999px; color: #C2B6E2; text-decoration: none; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px">Equipes</a>
+</nav>
+
+<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column">
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="3">
+<li style="padding: 12px 0; border-bottom: 1px solid #2E1F55; display: flex; align-items: center; gap: 12px">
+<span style="width: 40px; height: 40px; flex-shrink: 0; box-sizing: border-box; border-radius: 999px; border: 2px solid #A6A6BD; background: #2E1F55; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700">{{r.ini}}</span>
+<div style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0">
+<strong style="font-size: 16px">{{r.nick}}</strong>
+<span style="font-size: 14px; color: #C2B6E2">{{r.name}}, ID {{r.tag}}</span>
+<span style="font-size: 13px; color: #9E92C4">Na fila desde {{r.since}}</span>
+</div>
+<sc-if value="{{isLeader}}" hint-placeholder-val="{{ true }}">
+<button type="button" style="height: 44px; padding: 0 14px; border: 0; border-radius: 14px; background: #7C3AED; color: #FFFFFF; font-family: Figtree, sans-serif; font-weight: 700; font-size: 14px">Promover</button>
+</sc-if>
+<button type="button" aria-label="Mais ações para {{r.nick}}" style="width: 44px; height: 44px; flex-shrink: 0; border: 0; background: transparent; color: #C2B6E2; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
+</li>
+</sc-for>
+</ul>
+</div>
+
+<div aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; background: rgba(10,5,24,.62)"></div>
+<section role="dialog" aria-label="Ações para Tiziu" style="position: absolute; left: 0; right: 0; bottom: 0; background: #21153F; border-radius: 28px 28px 0 0; padding: 10px 16px 28px; display: flex; flex-direction: column; gap: 2px; box-shadow: 0 -6px 28px rgba(0,0,0,.5)">
+<span aria-hidden="true" style="align-self: center; width: 40px; height: 4px; border-radius: 999px; background: #43306E; margin-bottom: 12px"></span>
+<div style="display: flex; align-items: center; gap: 12px; padding-bottom: 12px">
+<span style="width: 44px; height: 44px; box-sizing: border-box; border-radius: 999px; border: 2px solid #A6A6BD; background: #2E1F55; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700">TI</span>
+<div style="display: flex; flex-direction: column; gap: 2px"><strong style="font-family: 'Lilita One', sans-serif; font-weight: 400; font-size: 22px; line-height: 1">Tiziu</strong><span style="font-size: 13px; color: #A6A6BD; font-weight: 700">Lista de Espera</span></div>
+</div>
+<sc-if value="{{isLeader}}" hint-placeholder-val="{{ true }}">
+<button type="button" style="height: 52px; border: 0; background: transparent; color: #F7F2FF; font-family: Figtree, sans-serif; font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 14px; text-align: left; padding: 0 4px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2CD3C4" stroke-width="2.2" stroke-linecap="round"><path d="M12 19V5M5 12l7-7 7 7"></path></svg>Promover a Membro</button>
+</sc-if>
+<button type="button" style="height: 52px; border: 0; background: transparent; color: #F7F2FF; font-family: Figtree, sans-serif; font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 14px; text-align: left; padding: 0 4px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B794FF" stroke-width="2"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c.8-4.5 4-7 8-7s7.2 2.5 8 7"></path></svg>Ver perfil</button>
+<button type="button" style="height: 52px; border: 0; background: transparent; color: #F7F2FF; font-family: Figtree, sans-serif; font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 14px; text-align: left; padding: 0 4px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#B794FF" stroke-width="2" stroke-linecap="round"><path d="M4 7h13M14 4l3 3-3 3M20 17H7M10 14l-3 3 3 3"></path></svg>Mudar de equipe</button>
+<sc-if value="{{isLeader}}" hint-placeholder-val="{{ true }}">
+<button type="button" style="height: 52px; border: 0; background: transparent; color: #FF7A6B; font-family: Figtree, sans-serif; font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 14px; text-align: left; padding: 0 4px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"></circle><path d="M5.6 5.6l12.8 12.8"></path></svg>Desativar perfil</button>
+</sc-if>
+<sc-if value="{{notLeader}}" hint-placeholder-val="{{ false }}">
+<p style="margin: 8px 4px 0; font-size: 14px; color: #C2B6E2; line-height: 1.45">Promover, mudar cargo, rebaixar, desativar e passar a liderança ficam com o Líder.</p>
+</sc-if>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"visao":{"editor":"enum","default":"lider","options":["lider","admin"]},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const isLeader = (this.props.visao ?? 'lider') === 'lider';
+return {
+isLeader,
+notLeader: !isLeader,
+roleLabel: isLeader ? 'Líder' : 'Admin',
+roleColor: isLeader ? '#FFC83D' : '#FF9E6B',
+roleBg: isLeader ? 'rgba(255,200,61,.16)' : 'rgba(255,158,107,.16)',
+rows: [
+{ ini: 'TI', nick: 'Tiziu', tag: '77120', name: 'Tiago S.', since: '20/11' },
+{ ini: 'DU', nick: 'DunaVerde', tag: '65002', name: 'Eduarda P.', since: '24/11' },
+{ ini: 'PE', nick: 'PedraLisa', tag: '91344', name: 'Pedro A.', since: '27/11' }
+]
+};
+}
+}
+</script>
+</body>
+</html>
