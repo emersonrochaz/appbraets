@@ -12,7 +12,7 @@ export default async function ReativarPage() {
   if (profile.is_active) redirect(homeFor(profile));
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col justify-center gap-5 px-5 py-10">
+    <main className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col justify-center gap-5 px-5 pt-[calc(env(safe-area-inset-top)+2.5rem)] pb-[calc(env(safe-area-inset-bottom)+2.5rem)]">
       <h1 className="font-display text-[32px]">Seu perfil está desativado</h1>
       <p className="text-texto-2">Ao reativar, você volta com o mesmo cargo, pontos, equipe e histórico.</p>
       <form action={async () => { "use server"; await reactivate(); }}>

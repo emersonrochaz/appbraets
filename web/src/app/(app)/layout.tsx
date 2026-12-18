@@ -32,11 +32,16 @@ async function Shell({ children }: { children: ReactNode }) {
         <NoticeFromUrl />
       </Suspense>
       {profile.role === "WAITLIST" ? (
-        <p className="sticky top-0 z-30 bg-uva-clara px-4 py-2.5 text-sm text-texto">
+        <p className="sticky top-0 z-30 bg-uva-clara pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-2.5 pt-[calc(env(safe-area-inset-top)+0.625rem)] text-sm text-texto">
           Você está na Lista de Espera. Por enquanto dá para usar a parte social; o Líder decide quando você entra na Família Braets.
         </p>
       ) : null}
-      <main className="mx-auto flex w-full max-w-[480px] flex-col gap-4 px-4 pb-28 pt-6">
+      {/* Áreas seguras do iPhone: ilha dinâmica/notch em cima, barra de gestos embaixo. */}
+      <main
+        className={`mx-auto flex w-full max-w-[480px] flex-col gap-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(env(safe-area-inset-bottom)+7rem)] ${
+          profile.role === "WAITLIST" ? "pt-6" : "pt-[calc(env(safe-area-inset-top)+1.5rem)]"
+        }`}
+      >
         <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
       </main>
       <BottomNav role={profile.role} staff={isStaffProfile(profile)} />
