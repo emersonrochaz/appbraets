@@ -6,7 +6,7 @@ import { Confirm, errorMessage, Sheet, useToast } from "@/components/overlay";
 import { Avatar, Button, Field, inputClass, RoleBadge, Spinner, textareaClass } from "@/components/ui";
 import { dateTime } from "@/lib/format";
 import { supabaseBrowser } from "@/lib/supabase/browser";
-import type { Role } from "@/lib/types";
+import { AVAILABILITY_COLOR, AVAILABILITY_LABEL, type Role, type ShownAvailability } from "@/lib/types";
 
 function useRefreshing() {
   const router = useRouter();
@@ -110,23 +110,44 @@ function Counter({ value, label, dot, onClick, href }: { value: number; label: s
 
 type Visitor = { id: string; username: string; nickname: string; avatar_url: string | null; role: Role; visited_at: string; is_new: boolean };
 
+type Friend = { id: string; username: string; nickname: string; avatar_url: string | null; role: Role; availability: ShownAvailability | null; accepted_at: string };
+
 export function ProfileCounters({
   posts,
   friends,
   visits,
   newVisits,
+  friendRequests,
   isMe,
   postsHref,
+  userId,
+  username,
+  meId,
 }: {
   posts: number;
   friends: number;
   visits: number;
   newVisits: number;
+  friendRequests: number;
   isMe: boolean;
   postsHref: string;
+  userId: string;
+  username: string;
+  meId: string;
 }) {
   const [sheet, setSheet] = useState<"visits" | "friends" | null>(null);
   const [visitors, setVisitors] = useState<Visitor[] | null>(null);
+  const [friendList, setFriendList] = useState<Friend[] | null>(null);
+
+  const openFriends = async () => {
+    setSheet("friends");
+    const { data, error } = await supabaseBrowser().rpc("friends_of", { p_user: userId, p_limit: 5 });
+    if (error) {
+      setFriendList([]);
+      return toast(errorMessage(error), "erro");
+    }
+    setFriendList((data ?? []) as Friend[]);
+  };
   const [seen, setSeen] = useState(false);
   const { toast } = useRefreshing();
 
@@ -147,7 +168,7 @@ export function ProfileCounters({
     <>
       <div className="flex w-full divide-x divide-uva-clara rounded-2xl">
         <Counter value={posts} label="Publicações" href={postsHref} />
-        <Counter value={friends} label="Amigos" onClick={() => setSheet("friends")} />
+        <Counter value={friends} label="Amigos" dot={isMe && friendRequests > 0} onClick={openFriends} />
         <Counter value={visits} label="Visitas" dot={isMe && newVisits > 0 && !seen} onClick={isMe ? openVisits : undefined} />
       </div>
 
@@ -189,11 +210,121 @@ export function ProfileCounters({
       </Sheet>
 
       <Sheet open={sheet === "friends"} onClose={() => setSheet(null)} title="Amigos">
-        <p className="text-texto-2">
-          As amizades (pedir, aceitar e ver a lista completa) chegam na próxima etapa do Bræts Social, junto com o feed.
-        </p>
+        {isMe && friendRequests > 0 ? (
+          <Link href="/social/amigos/eu" onClick={() => setSheet(null)} className="rounded-xl bg-coral/15 px-3 py-2 text-sm font-bold text-coral no-underline">
+            {friendRequests === 1 ? "1 pedido de amizade esperando você" : `${friendRequests} pedidos de amizade esperando você`}
+          </Link>
+        ) : null}
+        {friendList === null ? (
+          <span className="flex justify-center py-6 text-texto-2">
+            <Spinner />
+          </span>
+        ) : friendList.length === 0 ? (
+          <p className="py-4 text-texto-2">{isMe ? "Você ainda não tem amigos aqui. Adicione pelos perfis." : "Ainda sem amigos."}</p>
+        ) : (
+          <FriendRows friends={friendList} meId={meId} onPick={() => setSheet(null)} />
+        )}
+        <Link href={`/social/amigos/${isMe ? "eu" : username}`} onClick={() => setSheet(null)} className="self-center py-2 font-bold">
+          Ver todos os amigos
+        </Link>
       </Sheet>
     </>
+  );
+}
+
+export function FriendRows({ friends, meId, onPick }: { friends: Friend[]; meId: string; onPick?: () => void }) {
+  return (
+    <ul className="flex flex-col">
+      {friends.map((f) => (
+        <li key={f.id} className="flex items-center gap-3 border-b border-uva-clara py-2.5">
+          <Link href={f.id === meId ? "/social/eu" : `/social/perfil/${f.username}`} onClick={onPick} className="flex min-w-0 flex-1 items-center gap-3 text-texto no-underline">
+            <span className="relative">
+              <Avatar name={f.nickname} url={f.avatar_url} role={f.role} size={44} />
+              {f.availability && f.availability !== "OFFLINE" ? (
+                <span aria-hidden className="absolute bottom-0 right-0 size-3 rounded-full border-2 border-uva" style={{ background: AVAILABILITY_COLOR[f.availability] }} />
+              ) : null}
+            </span>
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <strong className="truncate">{f.nickname}</strong>
+              <span className="flex items-center gap-2 text-xs text-texto-3">
+                <RoleBadge role={f.role} />
+                {f.availability ? AVAILABILITY_LABEL[f.availability] : null}
+              </span>
+            </span>
+          </Link>
+          {f.id !== meId ? (
+            <Link href={`/social/chat/${f.username}`} onClick={onPick} aria-label={`Conversar com ${f.nickname}`} className="flex size-11 items-center justify-center text-lilas">
+              <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M4 5h16v11H9l-5 4z" />
+              </svg>
+            </Link>
+          ) : null}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+// ---------------------------------------------------------------- Amizade (RF-05)
+
+export function FriendButton({ userId, nickname, state }: { userId: string; nickname: string; state: "none" | "friends" | "sent" | "received" }) {
+  const [current, setCurrent] = useState(state);
+  const [loading, setLoading] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState(false);
+  const { router, toast } = useRefreshing();
+  const call = async (key: string, fn: string, args: Record<string, unknown>, next: typeof current, msg: string) => {
+    setLoading(key);
+    const { error } = await supabaseBrowser().rpc(fn, args);
+    setLoading(null);
+    if (error) return toast(errorMessage(error), "erro");
+    setCurrent(next);
+    setConfirm(false);
+    toast(msg);
+    router.refresh();
+  };
+
+  if (current === "received") {
+    return (
+      <div className="flex w-full gap-2">
+        <Button size="md" className="flex-1" loading={loading === "ok"} onClick={() => call("ok", "respond_friend_request", { p_user: userId, p_accept: true }, "friends", `Agora vocês são amigos`)}>
+          Aceitar amizade
+        </Button>
+        <Button size="md" variant="fantasma" loading={loading === "no"} onClick={() => call("no", "respond_friend_request", { p_user: userId, p_accept: false }, "none", "Pedido recusado")}>
+          Recusar
+        </Button>
+      </div>
+    );
+  }
+  if (current === "sent") {
+    return (
+      <Button size="md" variant="fantasma" className="w-full" loading={loading === "cancel"} onClick={() => call("cancel", "remove_friend", { p_user: userId }, "none", "Pedido cancelado")}>
+        Pedido enviado · cancelar
+      </Button>
+    );
+  }
+  if (current === "friends") {
+    return (
+      <>
+        <Button size="md" variant="fantasma" className="w-full" onClick={() => setConfirm(true)}>
+          ✓ Amigos
+        </Button>
+        <Confirm
+          open={confirm}
+          title={`Desfazer a amizade com ${nickname}?`}
+          message="Vocês deixam de aparecer na lista de amigos um do outro e de ver o que for só para amigos."
+          confirmLabel="Desfazer amizade"
+          destructive
+          loading={loading === "rm"}
+          onClose={() => setConfirm(false)}
+          onConfirm={() => call("rm", "remove_friend", { p_user: userId }, "none", "Amizade desfeita")}
+        />
+      </>
+    );
+  }
+  return (
+    <Button size="md" className="w-full" loading={loading === "add"} onClick={() => call("add", "send_friend_request", { p_user: userId }, "sent", "Pedido de amizade enviado")}>
+      Adicionar amigo
+    </Button>
   );
 }
 
@@ -228,13 +359,20 @@ export function ShareProfile({ username, nickname }: { username: string; nicknam
 
 // ---------------------------------------------------------------- Denunciar
 
+const REPORT_TITLE = {
+  USER: "Denunciar perfil",
+  TESTIMONIAL: "Denunciar depoimento",
+  POST: "Denunciar publicação",
+  COMMENT: "Denunciar comentário",
+} as const;
+
 export function ReportButton({
   type,
   targetId,
   label = "Denunciar",
   className,
 }: {
-  type: "USER" | "TESTIMONIAL";
+  type: "USER" | "TESTIMONIAL" | "POST" | "COMMENT";
   targetId: string;
   label?: string;
   className?: string;
@@ -257,7 +395,7 @@ export function ReportButton({
       <button type="button" onClick={() => setOpen(true)} className={className ?? "text-sm text-texto-3"}>
         {label}
       </button>
-      <Sheet open={open} onClose={() => setOpen(false)} title={type === "USER" ? "Denunciar perfil" : "Denunciar depoimento"}>
+      <Sheet open={open} onClose={() => setOpen(false)} title={REPORT_TITLE[type]}>
         <p className="text-sm text-texto-2">O Líder, os Admins e o Moderador SC recebem a denúncia. Quem foi denunciado não fica sabendo quem denunciou.</p>
         <Field label="O que aconteceu?">
           <textarea value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} className={textareaClass} />

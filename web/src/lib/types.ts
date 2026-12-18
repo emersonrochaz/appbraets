@@ -76,6 +76,8 @@ export type ProfileDetails = {
   new_visits: number | null;
   posts_total: number;
   friends_total: number;
+  friendship: "me" | "none" | "friends" | "sent" | "received";
+  friend_requests: number | null;
   pending_testimonials: number | null;
 };
 
@@ -127,3 +129,28 @@ export const isScMod = (p: Powers) => p.role !== "WAITLIST" && !!p.server_mod_ac
 export const hasLeaderPowers = (p: Powers) => p.role === "LEADER" || isScMod(p);
 /** Staff (Admin, eventos, equipes): cargos de staff e o Moderador SC. */
 export const isStaffProfile = (p: Powers) => isStaff(p.role) || isScMod(p);
+
+export type PostVisibility = "ALL" | "FRIENDS" | "ME";
+export const VISIBILITY_LABEL: Record<PostVisibility, string> = {
+  ALL: "Todos",
+  FRIENDS: "Só amigos",
+  ME: "Só eu",
+};
+
+export type Friendship = "me" | "none" | "friends" | "sent" | "received";
+
+/** Publicação como o banco devolve (post_json), com os links assinados das fotos. */
+export type Post = {
+  id: string;
+  caption: string | null;
+  visibility: PostVisibility;
+  created_at: string;
+  edited_at: string | null;
+  pinned: boolean;
+  author: PublicUser;
+  media: { path: string; width: number | null; height: number | null; url?: string }[];
+  likes: number;
+  liked: boolean;
+  comments: number;
+  tags: { username: string; nickname: string }[];
+};

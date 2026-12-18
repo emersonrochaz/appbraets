@@ -61,3 +61,13 @@ export const initials = (s: string) =>
     .trim()
     .slice(0, 2)
     .toUpperCase() || "?";
+
+/** "agora", "há 5 min", "há 3 h", "há 2 d" e, depois de uma semana, a data. */
+export function timeAgo(iso: string, now = Date.now()) {
+  const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
+  if (s < 60) return "agora";
+  if (s < 3600) return `há ${Math.floor(s / 60)} min`;
+  if (s < 86400) return `há ${Math.floor(s / 3600)} h`;
+  if (s < 7 * 86400) return `há ${Math.floor(s / 86400)} d`;
+  return dayMonth.format(new Date(iso));
+}

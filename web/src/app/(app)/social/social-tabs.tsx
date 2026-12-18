@@ -9,7 +9,7 @@ export function SocialTabs() {
     <PillTabs
       label="Seções da Social"
       items={[
-        { href: "/social", label: "Perfis", active: p === "/social" || p.startsWith("/social/perfil") },
+        { href: "/social", label: "Feed", active: p === "/social" || p.startsWith("/social/perfil") || p.startsWith("/social/membros") || p.startsWith("/social/post") || p.startsWith("/social/publicar") || p.startsWith("/social/amigos") },
         { href: "/social/chat", label: "Chat", active: p.startsWith("/social/chat") },
         { href: "/social/aniversarios", label: "Aniversários", active: p.startsWith("/social/aniversarios") },
         { href: "/social/eu", label: "Eu", active: p.startsWith("/social/eu") },

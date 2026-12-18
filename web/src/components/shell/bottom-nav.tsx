@@ -28,7 +28,7 @@ export function BottomNav({ role, staff }: { role: Role; staff: boolean }) {
   const items: Item[] =
     role === "WAITLIST"
       ? [
-          { href: "/social", label: "Perfis", icon: SOCIAL, match: (p) => p === "/social" || (p.startsWith("/social/perfil") && !p.endsWith("/eu")) },
+          { href: "/social", label: "Feed", icon: SOCIAL, match: (p) => p === "/social" || ["/social/perfil", "/social/membros", "/social/post", "/social/publicar", "/social/amigos"].some((x) => p.startsWith(x)) },
           { href: "/social/chat", label: "Chat", icon: CHAT, match: (p) => p.startsWith("/social/chat") },
           { href: "/social/aniversarios", label: "Aniversários", icon: CAKE, match: (p) => p.startsWith("/social/aniversarios") },
           { href: "/social/eu", label: "Meu perfil", icon: ME, match: (p) => p.startsWith("/social/eu") },

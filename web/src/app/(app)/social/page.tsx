@@ -1,28 +1,41 @@
 import type { Metadata } from "next";
-import { SocialTabs } from "@/app/(app)/social/social-tabs";
 import Link from "next/link";
+import { SocialTabs } from "@/app/(app)/social/social-tabs";
 import { TopBar } from "@/components/shell/top-bar";
-import { Avatar, Panel, RoleBadge } from "@/components/ui";
+import { Avatar, Panel } from "@/components/ui";
+import { withMediaUrls } from "@/lib/posts";
 import { requireProfile } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import type { PublicUser } from "@/lib/types";
+import type { Post, PublicUser } from "@/lib/types";
+import { FeedList, NewPostFab } from "./feed-list";
 import { CheckinPanel } from "./social-client";
 
-export const metadata: Metadata = { title: "Perfis" };
+export const metadata: Metadata = { title: "Feed" };
 
-export default async function PerfisPage() {
+/** Feed da Família: publicações de todos (ou só dos amigos), da mais nova para a mais antiga. */
+export default async function FeedPage({ searchParams }: PageProps<"/social">) {
   const profile = await requireProfile();
+  const { ver } = await searchParams;
+  const scope = ver === "amigos" ? "FRIENDS" : "ALL";
   const supabase = await createClient();
-  const [{ data: users }, { data: birthdays }] = await Promise.all([
-    supabase.from("users").select("id, username, nickname, avatar_url, role").eq("is_active", true).order("nickname"),
+  const [{ data: feed }, { data: birthdays }] = await Promise.all([
+    supabase.rpc("feed", { p_scope: scope, p_limit: 10 }),
     supabase.rpc("birthdays_this_month"),
   ]);
+  const posts = await withMediaUrls(supabase, (feed ?? []) as Post[]);
   const today = Number(new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "numeric" }).format(new Date()));
   const todays = ((birthdays ?? []) as (PublicUser & { day: number })[]).filter((b) => b.day === today);
 
   return (
     <>
-      <TopBar title="Perfis" />
+      <TopBar title="Feed">
+        <Link href="/social/membros" aria-label="Buscar membros" className="flex size-11 items-center justify-center rounded-full bg-uva text-texto-2">
+          <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-4-4" />
+          </svg>
+        </Link>
+      </TopBar>
       {profile.role !== "WAITLIST" ? <SocialTabs /> : null}
       <CheckinPanel points={profile.checkin_points} nextAt={profile.next_checkin_at} />
 
@@ -38,23 +51,24 @@ export default async function PerfisPage() {
         </Panel>
       ) : null}
 
-      <ul className="flex flex-col">
-        {((users ?? []) as PublicUser[]).map((u) => (
-          <li key={u.id}>
-            <Link
-              href={u.id === profile.id ? "/social/eu" : `/social/perfil/${u.username}`}
-              className="flex min-h-14 items-center gap-3 border-b border-uva-clara py-2.5 text-texto no-underline"
-            >
-              <Avatar name={u.nickname} url={u.avatar_url} role={u.role} size={44} />
-              <span className="flex min-w-0 flex-1 flex-col">
-                <strong className="truncate">{u.nickname}</strong>
-                <span className="text-sm text-texto-3">@{u.username}</span>
-              </span>
-              <RoleBadge role={u.role} />
-            </Link>
-          </li>
+      <nav aria-label="Filtro do feed" className="flex gap-2">
+        {[
+          { href: "/social", label: "Todos", active: scope === "ALL" },
+          { href: "/social?ver=amigos", label: "Amigos", active: scope === "FRIENDS" },
+        ].map((t) => (
+          <Link
+            key={t.href}
+            href={t.href}
+            aria-current={t.active ? "page" : undefined}
+            className={`rounded-full px-4 py-1.5 text-sm font-bold no-underline ${t.active ? "bg-lilas text-tinta" : "bg-uva text-texto-2"}`}
+          >
+            {t.label}
+          </Link>
         ))}
-      </ul>
+      </nav>
+
+      <FeedList key={scope} initial={posts} scope={scope} meId={profile.id} />
+      <NewPostFab />
     </>
   );
 }

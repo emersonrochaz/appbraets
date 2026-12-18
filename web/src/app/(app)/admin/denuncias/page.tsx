@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { TopBar } from "@/components/shell/top-bar";
 import { Empty, PillTabs } from "@/components/ui";
@@ -12,6 +13,7 @@ export const metadata: Metadata = { title: "Denúncias" };
 
 type Report = {
   id: string;
+  target_id: string;
   target_type: "USER" | "TESTIMONIAL" | "POST" | "COMMENT";
   snapshot: string | null;
   reason: string;
@@ -67,6 +69,11 @@ export default async function DenunciasPage({ searchParams }: PageProps<"/admin/
                 </strong>
                 <span className="shrink-0 text-xs text-texto-3">{dateTime(r.created_at)}</span>
               </div>
+              {r.target_type === "POST" && r.content_exists ? (
+                <Link href={`/social/post/${r.target_id}`} className="text-sm font-bold">
+                  Ver a publicação
+                </Link>
+              ) : null}
               {r.snapshot ? (
                 <blockquote className="whitespace-pre-line break-words rounded-xl bg-uva-clara px-3 py-2 text-texto-2">{r.snapshot}</blockquote>
               ) : null}
@@ -76,7 +83,7 @@ export default async function DenunciasPage({ searchParams }: PageProps<"/admin/
               </p>
               {!r.content_exists ? <p className="text-sm text-texto-3">O conteúdo já foi removido.</p> : null}
               {open ? (
-                <ResolveReport id={r.id} canRemove={r.target_type === "TESTIMONIAL" && r.content_exists} />
+                <ResolveReport id={r.id} removable={r.content_exists && r.target_type !== "USER" ? r.target_type : null} />
               ) : (
                 <p className="text-sm text-texto-2">
                   {r.status === "RESOLVED" ? "Resolvida" : "Arquivada sem ação"}

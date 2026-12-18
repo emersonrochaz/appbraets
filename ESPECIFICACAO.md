@@ -185,6 +185,15 @@ Aplicação social e operacional para organizar um clã no jogo **Sunday City**.
 - **Excluir conta:** só o Líder, os Admins e o Moderador SC, pela Administração. A conta não pode ser reativada e o login é bloqueado; o histórico fica guardado. Ninguém exclui o Líder nem um Moderador SC, e Admin não exclui outro Admin.
 - **Denúncias** (perfil e depoimento) vão para o Líder, os Admins e o Moderador SC, em Admin → Denúncias.
 
+**RN08b — Bræts Social: Feed, publicações e amizades (Fase 2a)**
+- A aba **Feed** substitui a antiga tela "Perfis". A lista de membros virou a busca (lupa no topo, `/social/membros`). A Lista de Espera usa o Social inteiro, inclusive publicar.
+- **Publicação:** 1 a 10 fotos (mais de uma vira carrossel), legenda até 1000 caracteres, marcação de até 20 integrantes e quem pode ver (todos, só amigos ou só eu). Até 20 publicações por dia.
+- O autor edita a legenda, fixa até 3 no perfil e exclui. Todos curtem, comentam (até 500 caracteres) e compartilham o link. Quem escreveu ou o dono da publicação apaga um comentário. Publicações e comentários podem ser denunciados.
+- **Feed da Família:** publicações de todos, da mais nova para a mais antiga, com o filtro **Todos | Amigos**, respeitando quem pode ver.
+- **Perfil:** grade de 3 colunas com as fixadas primeiro e botão flutuante para publicar.
+- **Amizades:** pedir, aceitar, recusar, cancelar e desfazer. Se as duas pessoas pedirem, a amizade é aceita na hora. O contador abre os 5 amigos mais recentes (pela data em que a amizade foi aceita) e "Ver todos" abre a lista completa com busca e páginas. Até 30 pedidos esperando resposta por pessoa.
+- **Armazenamento:** as fotos são reduzidas no celular (até 1080 px). As fotos das publicações ficam num bucket privado e só são entregues a quem pode ver a publicação. Uma tarefa diária apaga, de quem tem mais de 30 publicações, as que passam das 30 mais recentes e têm mais de 30 dias (as fixadas ficam).
+
 **RN09 — Depoimentos com aprovação**
 - Qualquer usuário escreve depoimento no perfil de outro. **Ele só aparece depois que o dono do perfil aceitar.** Enquanto espera, só o dono e o autor veem; o autor pode retirar.
 - O dono aceita, recusa, apaga ou denuncia. Os depoimentos anteriores à versão 2.0 continuam publicados.

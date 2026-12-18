@@ -6,6 +6,14 @@
  * o que poupa o armazenamento do Supabase e deixa o app mais rápido.
  */
 export async function compressImage(file: File, max = 1080, quality = 0.82): Promise<File> {
+  return (await compressImageWithSize(file, max, quality)).file;
+}
+
+export async function compressImageWithSize(
+  file: File,
+  max = 1080,
+  quality = 0.82,
+): Promise<{ file: File; width: number; height: number }> {
   if (!file.type.startsWith("image/")) throw new Error("Escolha uma imagem.");
   const bitmap = await loadBitmap(file);
   const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
@@ -22,7 +30,7 @@ export async function compressImage(file: File, max = 1080, quality = 0.82): Pro
   for (const type of ["image/webp", "image/jpeg"]) {
     const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, type, quality));
     if (blob && blob.type === type) {
-      return new File([blob], `foto.${type === "image/webp" ? "webp" : "jpg"}`, { type });
+      return { file: new File([blob], `foto.${type === "image/webp" ? "webp" : "jpg"}`, { type }), width: w, height: h };
     }
   }
   throw new Error("Não deu para preparar a imagem.");

@@ -7,7 +7,11 @@ import { onDate } from "@/lib/format";
 import { requireProfile } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { AVAILABILITY_COLOR, AVAILABILITY_LABEL, type ProfileDetails, type PublicUser } from "@/lib/types";
+import { withMediaUrls } from "@/lib/posts";
+import type { Post } from "@/lib/types";
+import { NewPostFab, PostGrid } from "./feed-list";
 import {
+  FriendButton,
   GiftOwnerMenu,
   ProfileCounters,
   ReportButton,
@@ -44,7 +48,7 @@ export async function ProfileView({ username, tab }: { username: string | null; 
   const isMe = p.id === me.id;
   const base = isMe ? "/social/eu" : `/social/perfil/${p.username}`;
 
-  const [{ data: gifts }, { data: testimonials }, { data: catalog }] = await Promise.all([
+  const [{ data: gifts }, { data: testimonials }, { data: catalog }, { data: postRows }] = await Promise.all([
     tab === "presentes"
       ? supabase
           .from("user_gifts")
@@ -64,7 +68,9 @@ export async function ProfileView({ username, tab }: { username: string | null; 
           .order("created_at", { ascending: false })
       : Promise.resolve({ data: null }),
     isMe ? Promise.resolve({ data: [] }) : supabase.from("gifts_catalog").select("id, name, emoji, cost_points").order("cost_points"),
+    tab === "publicacoes" ? supabase.rpc("profile_posts", { p_user: p.id, p_limit: 30 }) : Promise.resolve({ data: null }),
   ]);
+  const posts = tab === "publicacoes" ? await withMediaUrls(supabase, (postRows ?? []) as Post[], true) : [];
 
   const allTestimonials = (testimonials ?? []) as unknown as TestimonialRow[];
   const pending = allTestimonials.filter((t) => t.status === "PENDING");
@@ -127,8 +133,12 @@ export async function ProfileView({ username, tab }: { username: string | null; 
           friends={p.friends_total}
           visits={p.visits_total}
           newVisits={p.new_visits ?? 0}
+          friendRequests={p.friend_requests ?? 0}
           isMe={isMe}
           postsHref={base}
+          userId={p.id}
+          username={p.username}
+          meId={me.id}
         />
 
         {isMe ? (
@@ -140,6 +150,7 @@ export async function ProfileView({ username, tab }: { username: string | null; 
           </div>
         ) : (
           <div className="flex w-full flex-col gap-2">
+            {p.friendship !== "me" ? <FriendButton key={p.friendship} userId={p.id} nickname={p.nickname} state={p.friendship} /> : null}
             <div className="flex w-full gap-2">
               <SendGift receiverId={p.id} receiverName={p.nickname} gifts={catalog ?? []} points={me.checkin_points} />
               <Link href={`/social/chat/${p.username}`} className={buttonClass("contorno", "md", "flex-1")}>
@@ -170,13 +181,8 @@ export async function ProfileView({ username, tab }: { username: string | null; 
         ))}
       </nav>
 
-      {tab === "publicacoes" ? (
-        <Empty>
-          {isMe
-            ? "Suas fotos vão aparecer aqui em grade. As publicações e o feed da Família chegam na próxima etapa do Bræts Social."
-            : "As publicações chegam na próxima etapa do Bræts Social."}
-        </Empty>
-      ) : null}
+      {tab === "publicacoes" ? <PostGrid key={p.id} initial={posts} userId={p.id} isMe={isMe} /> : null}
+      {isMe ? <NewPostFab /> : null}
 
       {tab === "presentes" ? (
         giftRows.length ? (
