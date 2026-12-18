@@ -10,10 +10,11 @@ App da Família Braets (clã do jogo Sunday City). Responder em **pt-BR**.
 
 ## Stack (`web/`)
 - Next.js 16.5 (App Router, React 19.3, TypeScript, Tailwind v4). Ler `web/AGENTS.md`: a API do Next 16 difere do que se conhece; `src/proxy.ts` substitui o middleware.
-- Supabase (`@supabase/ssr`): Auth, Postgres com RLS e funções `security definer`, Storage (buckets `mod-evidence`, `mod-articles`), Realtime.
+- Supabase (`@supabase/ssr`): Auth, Postgres com RLS e funções `security definer`, Storage (buckets `mod-evidence`, `mod-articles`, `avatars`, `posts` e `stories` privados), Realtime.
 - Claude (`@anthropic-ai/sdk`, `claude-opus-5-5`) em `src/lib/moderation/ai.ts`, saída estruturada com Zod.
-- Migrations em `web/supabase/migrations/` (0001 schema, 0002 seed, 0003 cron do ciclo BOX 9h/21h, 0004 Moderador SC). `setup_completo.sql` junta tudo.
-- Cron Vercel diário: `/api/cron/limpar-prints` (apaga prints com mais de 90 dias).
+- Migrations em `web/supabase/migrations/` (0001 schema, 0002 seed, 0003 cron do ciclo BOX 9h/21h, 0004 Moderador SC, 0005 avatares/Ro/Otta, 0006 Perfil 2.0, 0007 feed e amizades, 0008 stories/notificações/privacidade/bloqueio). `setup_completo.sql` junta só até a 0004.
+- Fluxo: o usuário pediu commit direto na `main` (Vercel publica sozinho). Mudança que precisa de SQL novo vai antes numa branch; o usuário roda o SQL no SQL Editor do Supabase e aí a branch vai para a `main`.
+- Cron Vercel diário: `/api/cron/limpar-prints` (prints com mais de 90 dias, posts antigos de quem posta muito, stories vencidos).
 - Variáveis: ver `web/.env.example`.
 
 ## Módulos e rotas
@@ -30,7 +31,7 @@ App da Família Braets (clã do jogo Sunday City). Responder em **pt-BR**.
 
 Em 18/12: rodapé no iPhone (fundo do html = cor da barra + ViewportFix), loading.tsx nos módulos, getClaims no lugar de getUser, migration 0005 (foto de perfil, Ro Líder, Otta Admin).
 
-Meu Perfil 2.0 (PDF `Braets_Social_Perfil_2.0.pdf`): Fase 1 na migration 0006 (status, bio, visitas 1/24h só para o dono, depoimentos com aprovação, presentes com mensagem/favorito/oculto, denúncias em Admin → Denúncias, exclusão de conta pela staff, Editar perfil, Configurações). Decisões do usuário: Feed substitui a tela "Perfis" (lista vira busca); sem visita anônima; Lista de Espera usa todo o Social, inclusive publicar; denúncias: Líder, Admins e Moderador SC; só Líder/Admin/Moderador SC excluem contas; @usuário troca 1x a cada 30 dias; fotos de quem posta muito são apagadas após 30 dias para poupar o Storage. Fase 2a na migration 0007 (feed, publicações em bucket privado `posts` com links assinados, curtidas, comentários, marcações, amizades, limpeza diária no cron `/api/cron/limpar-prints`). Próximo: 2b (stories, destaques, notificações, privacidade completa).
-Testar SQL: Postgres 16 local com stubs de auth/storage (ver histórico); migrations novas sempre testadas antes de entregar.
+Meu Perfil 2.0 (PDF `Braets_Social_Perfil_2.0.pdf`): Fase 1 na migration 0006 (status, bio, visitas 1/24h só para o dono, depoimentos com aprovação, presentes com mensagem/favorito/oculto, denúncias em Admin → Denúncias, exclusão de conta pela staff, Editar perfil, Configurações). Decisões do usuário: Feed substitui a tela "Perfis" (lista vira busca); sem visita anônima; Lista de Espera usa todo o Social, inclusive publicar; denúncias: Líder, Admins e Moderador SC; só Líder/Admin/Moderador SC excluem contas; @usuário troca 1x a cada 30 dias; fotos de quem posta muito são apagadas após 30 dias para poupar o Storage. Fase 2a na migration 0007 (feed, publicações em bucket privado `posts` com links assinados, curtidas, comentários, marcações, amizades, limpeza diária no cron `/api/cron/limpar-prints`). Fase 2b na migration 0008 (stories 24 h em bucket privado `stories`, destaques, notificações por triggers com sino no TopBar, privacidade completa em Configurações, bloqueio em todas as leituras; cron apaga stories vencidos fora de destaques). Próximo: Fase 3 (molduras, medalhas etc.), só quando o usuário pedir.
+Testar SQL: Postgres 16 local (`/usr/lib/postgresql/16/bin`, rodar como usuário postgres em /tmp/pgtest-braets, porta 5544) com stubs de auth (`auth.uid()` lê `request.jwt.claim.sub`), storage (buckets, objects com RLS, `foldername` só pastas) e roles anon/authenticated/service_role; aplicar 0001, 0002, 0004, semear users, 0005–000N. Atenção: `users` tem grant só por coluna — policies que leem colunas novas precisam de função security definer. Migrations novas sempre testadas antes de entregar.
 
 Pendências conhecidas: imagens da Atualização 1.15 na Consulta; itens "Em aberto" do `README.md` (moderação do chat, reativação de perfil, cargo do ex-Líder etc.).

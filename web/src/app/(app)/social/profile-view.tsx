@@ -2,15 +2,18 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SocialTabs } from "@/app/(app)/social/social-tabs";
 import { TopBar } from "@/components/shell/top-bar";
-import { Avatar, buttonClass, Empty, Panel, RoleBadge, ScBadge } from "@/components/ui";
+import { Avatar, buttonClass, Empty, Notice, Panel, RoleBadge, ScBadge } from "@/components/ui";
 import { onDate } from "@/lib/format";
 import { requireProfile } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { AVAILABILITY_COLOR, AVAILABILITY_LABEL, type ProfileDetails, type PublicUser } from "@/lib/types";
-import { withMediaUrls } from "@/lib/posts";
-import type { Post } from "@/lib/types";
+import { storyUrls, withMediaUrls } from "@/lib/posts";
+import type { Highlight, Post } from "@/lib/types";
 import { NewPostFab, PostGrid } from "./feed-list";
+import { HighlightsRow } from "./highlights-row";
+import { Ring } from "./stories/stories-tray";
 import {
+  BlockButton,
   FriendButton,
   GiftOwnerMenu,
   ProfileCounters,
@@ -39,16 +42,19 @@ type GiftRow = {
 type TestimonialRow = { id: string; content: string; created_at: string; status: "PENDING" | "APPROVED"; author: PublicUser | null };
 
 /** Meu Perfil 2.0: cabeçalho com status, bio e contadores; abas Publicações, Presentes e Depoimentos. */
-export async function ProfileView({ username, tab }: { username: string | null; tab: ProfileTab }) {
+export async function ProfileView({ username, tab: askedTab }: { username: string | null; tab: ProfileTab }) {
+  let tab = askedTab;
   const me = await requireProfile();
   const supabase = await createClient();
   const { data } = await supabase.rpc("profile_details", { p_username: username ?? me.username });
   const p = data as ProfileDetails | null;
   if (!p) notFound();
   const isMe = p.id === me.id;
+  const limited = p.limited && !isMe;
+  if (limited) tab = "publicacoes";
   const base = isMe ? "/social/eu" : `/social/perfil/${p.username}`;
 
-  const [{ data: gifts }, { data: testimonials }, { data: catalog }, { data: postRows }] = await Promise.all([
+  const [{ data: gifts }, { data: testimonials }, { data: catalog }, { data: postRows }, { data: hlRows }] = await Promise.all([
     tab === "presentes"
       ? supabase
           .from("user_gifts")
@@ -68,8 +74,12 @@ export async function ProfileView({ username, tab }: { username: string | null; 
           .order("created_at", { ascending: false })
       : Promise.resolve({ data: null }),
     isMe ? Promise.resolve({ data: [] }) : supabase.from("gifts_catalog").select("id, name, emoji, cost_points").order("cost_points"),
-    tab === "publicacoes" ? supabase.rpc("profile_posts", { p_user: p.id, p_limit: 30 }) : Promise.resolve({ data: null }),
+    tab === "publicacoes" && !limited ? supabase.rpc("profile_posts", { p_user: p.id, p_limit: 30 }) : Promise.resolve({ data: null }),
+    limited ? Promise.resolve({ data: [] }) : supabase.rpc("user_highlights", { p_user: p.id }),
   ]);
+  const hl = (hlRows ?? []) as Highlight[];
+  const covers = await storyUrls(supabase, hl.map((h) => h.cover_path));
+  const highlights = hl.map((h) => ({ ...h, cover_url: h.cover_path ? covers.get(h.cover_path) : undefined }));
   const posts = tab === "publicacoes" ? await withMediaUrls(supabase, (postRows ?? []) as Post[], true) : [];
 
   const allTestimonials = (testimonials ?? []) as unknown as TestimonialRow[];
@@ -102,7 +112,15 @@ export async function ProfileView({ username, tab }: { username: string | null; 
       <Panel className="flex flex-col items-center gap-3 text-center">
         <StatusBubble text={p.status_text} isMe={isMe} />
         <span className="relative">
-          <Avatar name={p.nickname} url={p.avatar_url} role={p.role} size={88} />
+          {p.has_story ? (
+            <Link href={`/social/stories/${isMe ? "eu" : p.username}`} aria-label={`Ver story de ${p.nickname}`} className="block rounded-full">
+              <Ring active seen={false} size={100}>
+                <Avatar name={p.nickname} url={p.avatar_url} role={p.role} size={88} />
+              </Ring>
+            </Link>
+          ) : (
+            <Avatar name={p.nickname} url={p.avatar_url} role={p.role} size={88} />
+          )}
           {p.availability && p.availability !== "INVISIBLE" ? (
             <span
               aria-hidden
@@ -128,6 +146,9 @@ export async function ProfileView({ username, tab }: { username: string | null; 
         {p.bio ? <p className="whitespace-pre-line break-words text-texto-2">{p.bio}</p> : null}
         <ProfileLinks p={p} />
 
+        {limited ? (
+          <Notice>{p.nickname} deixou o perfil só para amigos. Peça amizade para ver as publicações, os stories e o resto do perfil.</Notice>
+        ) : (
         <ProfileCounters
           posts={p.posts_total}
           friends={p.friends_total}
@@ -140,6 +161,7 @@ export async function ProfileView({ username, tab }: { username: string | null; 
           username={p.username}
           meId={me.id}
         />
+        )}
 
         {isMe ? (
           <div className="flex w-full gap-2">
@@ -152,19 +174,31 @@ export async function ProfileView({ username, tab }: { username: string | null; 
           <div className="flex w-full flex-col gap-2">
             {p.friendship !== "me" ? <FriendButton key={p.friendship} userId={p.id} nickname={p.nickname} state={p.friendship} /> : null}
             <div className="flex w-full gap-2">
-              <SendGift receiverId={p.id} receiverName={p.nickname} gifts={catalog ?? []} points={me.checkin_points} />
-              <Link href={`/social/chat/${p.username}`} className={buttonClass("contorno", "md", "flex-1")}>
-                Conversar
-              </Link>
+              {p.allow_gifts ? (
+                <SendGift receiverId={p.id} receiverName={p.nickname} gifts={catalog ?? []} points={me.checkin_points} />
+              ) : null}
+              {p.can_message ? (
+                <Link href={`/social/chat/${p.username}`} className={buttonClass("contorno", "md", "flex-1")}>
+                  Conversar
+                </Link>
+              ) : (
+                <span className="flex flex-1 items-center justify-center rounded-full bg-uva-clara px-3 text-center text-xs text-texto-3">
+                  Mensagens só de amigos
+                </span>
+              )}
             </div>
             <div className="flex w-full items-center gap-2">
               <ShareProfile username={p.username} nickname={p.nickname} />
-              <ReportButton type="USER" targetId={p.id} label="Denunciar perfil" className="flex-1 text-sm text-texto-3" />
+              <ReportButton type="USER" targetId={p.id} label="Denunciar" className="flex-1 text-sm text-texto-3" />
+              <BlockButton userId={p.id} nickname={p.nickname} className="flex-1 text-sm text-texto-3" />
             </div>
           </div>
         )}
       </Panel>
 
+      {!limited ? <HighlightsRow highlights={highlights} isMe={isMe} /> : null}
+
+      {!limited ? (
       <nav aria-label="Conteúdo do perfil" className="flex border-b border-uva-clara">
         {tabs.map((t) => (
           <Link
@@ -180,8 +214,9 @@ export async function ProfileView({ username, tab }: { username: string | null; 
           </Link>
         ))}
       </nav>
+      ) : null}
 
-      {tab === "publicacoes" ? <PostGrid key={p.id} initial={posts} userId={p.id} isMe={isMe} /> : null}
+      {tab === "publicacoes" && !limited ? <PostGrid key={p.id} initial={posts} userId={p.id} isMe={isMe} /> : null}
       {isMe ? <NewPostFab /> : null}
 
       {tab === "presentes" ? (
@@ -221,7 +256,8 @@ export async function ProfileView({ username, tab }: { username: string | null; 
 
       {tab === "depoimentos" ? (
         <>
-          {!isMe ? <WriteTestimonial targetId={p.id} targetName={p.nickname} /> : null}
+          {!isMe && p.allow_testimonials ? <WriteTestimonial targetId={p.id} targetName={p.nickname} /> : null}
+          {!isMe && !p.allow_testimonials ? <p className="text-sm text-texto-3">{p.nickname} não está recebendo depoimentos novos.</p> : null}
 
           {pending.length ? (
             <section className="flex flex-col gap-2">

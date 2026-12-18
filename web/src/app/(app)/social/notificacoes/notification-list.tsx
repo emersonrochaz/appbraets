@@ -1,0 +1,71 @@
+"use client";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { Avatar, Empty } from "@/components/ui";
+import { timeAgo } from "@/lib/format";
+import { supabaseBrowser } from "@/lib/supabase/browser";
+import type { AppNotification } from "@/lib/types";
+
+function describe(n: AppNotification): { text: string; href: string } {
+  const profile = `/social/perfil/${n.actor_username}`;
+  const post = n.post_id ? `/social/post/${n.post_id}` : profile;
+  const preview = n.preview ? `: “${n.preview}”` : "";
+  switch (n.type) {
+    case "FRIEND_REQUEST":
+      return { text: "quer ser seu amigo(a).", href: "/social/amigos/eu" };
+    case "FRIEND_ACCEPTED":
+      return { text: "aceitou seu pedido de amizade.", href: profile };
+    case "POST_LIKE":
+      return { text: "curtiu sua publicação.", href: post };
+    case "POST_COMMENT":
+      return { text: `comentou na sua publicação${preview}`, href: post };
+    case "POST_TAG":
+      return { text: "marcou você numa publicação.", href: post };
+    case "GIFT":
+      return { text: `mandou um presente${n.preview ? `: ${n.preview}` : "."}`, href: "/social/eu?aba=presentes" };
+    case "TESTIMONIAL":
+      return { text: "escreveu um depoimento para você. Aprove para aparecer no perfil.", href: "/social/eu?aba=depoimentos" };
+    case "MESSAGE":
+      return { text: `mandou mensagem${preview}`, href: `/social/chat/${n.actor_username}` };
+  }
+}
+
+export function NotificationList({ initial }: { initial: AppNotification[] }) {
+  // Guarda a lista como chegou (com as "novas" marcadas) e avisa o banco que foi lida.
+  const [items] = useState(initial);
+  const router = useRouter();
+  useEffect(() => {
+    if (!initial.some((n) => !n.read)) return;
+    void supabaseBrowser()
+      .rpc("mark_notifications_read")
+      .then(() => router.refresh());
+  }, [initial, router]);
+
+  if (!items.length) return <Empty>Nada por aqui ainda. Curtidas, comentários, pedidos de amizade e presentes aparecem aqui.</Empty>;
+
+  return (
+    <ul className="flex flex-col gap-1.5">
+      {items.map((n) => {
+        const d = describe(n);
+        return (
+          <li key={n.id}>
+            <Link
+              href={d.href}
+              className={`flex items-start gap-3 rounded-2xl p-3 text-texto no-underline ${n.read ? "bg-uva/60" : "bg-uva ring-1 ring-lilas/40"}`}
+            >
+              <Avatar name={n.actor_nickname} url={n.actor_avatar_url} role={n.actor_role} size={44} />
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="line-clamp-3 break-words">
+                  <strong>{n.actor_nickname}</strong> {d.text}
+                </span>
+                <span className="text-xs text-texto-3">{timeAgo(n.created_at)}</span>
+              </span>
+              {!n.read ? <span aria-label="nova" className="mt-2 size-2.5 shrink-0 rounded-full bg-coral" /> : null}
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}

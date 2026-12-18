@@ -31,7 +31,92 @@ export type MyProfile = {
   show_online: boolean;
   show_birthday: boolean;
   username_changed_at: string | null;
+  profile_audience: Audience;
+  friends_list_visibility: PostVisibility;
+  status_visibility: PostVisibility;
+  messages_from: Audience;
+  allow_gifts: boolean;
+  allow_testimonials: boolean;
+  muted_notifications: NotificationType[];
+  unread_notifications: number;
 };
+
+/** Quem vê o perfil completo / quem pode mandar mensagem. */
+export type Audience = "MEMBERS" | "FRIENDS";
+export const AUDIENCE_LABEL: Record<Audience, string> = {
+  MEMBERS: "Todos da Social",
+  FRIENDS: "Só amigos",
+};
+
+export type NotificationType =
+  | "FRIEND_REQUEST"
+  | "FRIEND_ACCEPTED"
+  | "POST_LIKE"
+  | "POST_COMMENT"
+  | "POST_TAG"
+  | "GIFT"
+  | "TESTIMONIAL"
+  | "MESSAGE";
+
+export const NOTIFICATION_LABEL: Record<NotificationType, string> = {
+  FRIEND_REQUEST: "Pedidos de amizade",
+  FRIEND_ACCEPTED: "Amizades aceitas",
+  POST_LIKE: "Curtidas",
+  POST_COMMENT: "Comentários",
+  POST_TAG: "Marcações",
+  GIFT: "Presentes",
+  TESTIMONIAL: "Depoimentos",
+  MESSAGE: "Mensagens",
+};
+
+export type AppNotification = {
+  id: string;
+  type: NotificationType;
+  post_id: string | null;
+  preview: string | null;
+  created_at: string;
+  read: boolean;
+  actor_username: string;
+  actor_nickname: string;
+  actor_avatar_url: string | null;
+  actor_role: Role;
+};
+
+export type Story = {
+  id: string;
+  storage_path: string;
+  width: number | null;
+  height: number | null;
+  caption: string | null;
+  created_at: string;
+  expires_at: string;
+  seen: boolean;
+  views: number | null;
+  url?: string;
+};
+
+export type StoryTrayItem = {
+  user_id: string;
+  username: string;
+  nickname: string;
+  avatar_url: string | null;
+  role: Role;
+  latest_at: string;
+  has_unseen: boolean;
+  is_me: boolean;
+};
+
+export type Highlight = { id: string; title: string; cover_path: string | null; items: number; cover_url?: string };
+
+export type HighlightDetail = {
+  id: string;
+  title: string;
+  owner_id: string;
+  owner: { username: string; nickname: string; avatar_url: string | null; role: Role };
+  items: { id: string; path: string; width: number | null; height: number | null; caption: string | null; added_at: string; url?: string }[];
+};
+
+export const HIGHLIGHT_SUGGESTIONS = ["Eventos", "Família", "Conquistas", "Viagens", "Memórias"];
 
 export type Availability = "ONLINE" | "AWAY" | "DND" | "INVISIBLE" | "PLAYING";
 /** O que os outros veem: OFFLINE quando a pessoa não está com o app aberto. */
@@ -75,7 +160,13 @@ export type ProfileDetails = {
   visits_total: number;
   new_visits: number | null;
   posts_total: number;
-  friends_total: number;
+  friends_total: number | null;
+  /** Perfil só para amigos e quem vê não é amigo: só foto, nome e cargo. */
+  limited: boolean;
+  has_story: boolean;
+  can_message: boolean;
+  allow_gifts: boolean;
+  allow_testimonials: boolean;
   friendship: "me" | "none" | "friends" | "sent" | "received";
   friend_requests: number | null;
   pending_testimonials: number | null;

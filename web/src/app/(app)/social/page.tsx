@@ -6,9 +6,10 @@ import { Avatar, Panel } from "@/components/ui";
 import { withMediaUrls } from "@/lib/posts";
 import { requireProfile } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import type { Post, PublicUser } from "@/lib/types";
+import type { Post, PublicUser, StoryTrayItem } from "@/lib/types";
 import { FeedList, NewPostFab } from "./feed-list";
 import { CheckinPanel } from "./social-client";
+import { StoriesTray } from "./stories/stories-tray";
 
 export const metadata: Metadata = { title: "Feed" };
 
@@ -18,9 +19,10 @@ export default async function FeedPage({ searchParams }: PageProps<"/social">) {
   const { ver } = await searchParams;
   const scope = ver === "amigos" ? "FRIENDS" : "ALL";
   const supabase = await createClient();
-  const [{ data: feed }, { data: birthdays }] = await Promise.all([
+  const [{ data: feed }, { data: birthdays }, { data: tray }] = await Promise.all([
     supabase.rpc("feed", { p_scope: scope, p_limit: 10 }),
     supabase.rpc("birthdays_this_month"),
+    supabase.rpc("stories_tray"),
   ]);
   const posts = await withMediaUrls(supabase, (feed ?? []) as Post[]);
   const today = Number(new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "numeric" }).format(new Date()));
@@ -37,6 +39,7 @@ export default async function FeedPage({ searchParams }: PageProps<"/social">) {
         </Link>
       </TopBar>
       {profile.role !== "WAITLIST" ? <SocialTabs /> : null}
+      <StoriesTray me={profile} tray={(tray ?? []) as StoryTrayItem[]} />
       <CheckinPanel points={profile.checkin_points} nextAt={profile.next_checkin_at} />
 
       {todays.length ? (

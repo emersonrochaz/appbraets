@@ -12,7 +12,20 @@ type Msg = { id: string; sender_id: string; receiver_id: string | null; content:
  * Chat em tempo real (RN16): sala geral (partner = null) ou conversa privada.
  * Não existe opção de apagar mensagem (CA-29).
  */
-export function ChatRoom({ me, partner, initial, people }: { me: PublicUser; partner: PublicUser | null; initial: Msg[]; people: PublicUser[] }) {
+export function ChatRoom({
+  me,
+  partner,
+  initial,
+  people,
+  closedNotice,
+}: {
+  me: PublicUser;
+  partner: PublicUser | null;
+  initial: Msg[];
+  people: PublicUser[];
+  /** Quando não dá para mandar mensagem (privacidade da outra pessoa): aviso no lugar da caixa de texto. */
+  closedNotice?: string;
+}) {
   const [messages, setMessages] = useState<Msg[]>(initial);
   const [users, setUsers] = useState(() => new Map(people.map((p) => [p.id, p])));
   const [text, setText] = useState("");
@@ -99,6 +112,9 @@ export function ChatRoom({ me, partner, initial, people }: { me: PublicUser; par
         })}
       </ol>
       <div ref={bottom} />
+      {closedNotice ? (
+        <p className="sticky bottom-[calc(6rem+env(safe-area-inset-bottom))] rounded-2xl bg-uva p-3 text-center text-sm text-texto-2">{closedNotice}</p>
+      ) : (
       <form
         className="sticky bottom-[calc(6rem+env(safe-area-inset-bottom))] flex gap-2 rounded-2xl bg-noite py-2"
         onSubmit={(e) => {
@@ -121,6 +137,7 @@ export function ChatRoom({ me, partner, initial, people }: { me: PublicUser; par
           Enviar
         </Button>
       </form>
+      )}
     </div>
   );
 }

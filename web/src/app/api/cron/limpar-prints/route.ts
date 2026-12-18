@@ -7,6 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * - RN22: apaga do Storage os prints com mais de 90 dias. A análise e a decisão ficam.
  * - Bræts Social: de quem tem mais de 30 publicações, apaga as que passam das 30 mais
  *   recentes e têm mais de 30 dias (as fixadas ficam), para poupar o armazenamento.
+ * - Stories: os vencidos (24 h) saem; as fotos que não estão em nenhum destaque saem do Storage.
  */
 export async function GET(request: NextRequest) {
   const { cronSecret } = serverEnv();
@@ -15,8 +16,19 @@ export async function GET(request: NextRequest) {
   }
   const admin = createAdminClient();
   const posts = await purgePosts(admin);
+  const stories = await purgeStories(admin);
   const prints = await purgePrints(admin);
-  return NextResponse.json({ ...prints, posts_photos_removed: posts });
+  return NextResponse.json({ ...prints, posts_photos_removed: posts, stories_photos_removed: stories });
+}
+
+async function purgeStories(admin: ReturnType<typeof createAdminClient>) {
+  const { data, error } = await admin.rpc("purge_expired_stories");
+  if (error || !Array.isArray(data) || !data.length) return 0;
+  const paths = data as string[];
+  for (let i = 0; i < paths.length; i += 500) {
+    await admin.storage.from("stories").remove(paths.slice(i, i + 500));
+  }
+  return paths.length;
 }
 
 async function purgePosts(admin: ReturnType<typeof createAdminClient>) {

@@ -82,11 +82,11 @@ export function StatusSheet({ open, onClose, current }: { open: boolean; onClose
 
 // ---------------------------------------------------------------- Contadores (RF-03, RF-04, RF-05)
 
-function Counter({ value, label, dot, onClick, href }: { value: number; label: string; dot?: boolean; onClick?: () => void; href?: string }) {
+function Counter({ value, label, dot, onClick, href }: { value: number | null; label: string; dot?: boolean; onClick?: () => void; href?: string }) {
   const inner = (
     <>
       <span className="relative font-display text-2xl leading-none tabular">
-        {value}
+        {value ?? "—"}
         {dot ? <span aria-label="novas" className="absolute -right-2.5 top-0 size-2 rounded-full bg-coral" /> : null}
       </span>
       <span className="text-xs text-texto-2">{label}</span>
@@ -125,7 +125,8 @@ export function ProfileCounters({
   meId,
 }: {
   posts: number;
-  friends: number;
+  /** null: a pessoa escondeu a lista de amigos. */
+  friends: number | null;
   visits: number;
   newVisits: number;
   friendRequests: number;
@@ -168,7 +169,7 @@ export function ProfileCounters({
     <>
       <div className="flex w-full divide-x divide-uva-clara rounded-2xl">
         <Counter value={posts} label="Publicações" href={postsHref} />
-        <Counter value={friends} label="Amigos" dot={isMe && friendRequests > 0} onClick={openFriends} />
+        <Counter value={friends} label="Amigos" dot={isMe && friendRequests > 0} onClick={friends === null ? undefined : openFriends} />
         <Counter value={visits} label="Visitas" dot={isMe && newVisits > 0 && !seen} onClick={isMe ? openVisits : undefined} />
       </div>
 
@@ -404,6 +405,42 @@ export function ReportButton({
           Enviar denúncia
         </Button>
       </Sheet>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- Bloquear
+
+/** Bloquear: a pessoa deixa de ver você e você deixa de ver ela; a amizade é desfeita. */
+export function BlockButton({ userId, nickname, className }: { userId: string; nickname: string; className?: string }) {
+  const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const { router, toast } = useRefreshing();
+  const block = async () => {
+    setLoading(true);
+    const { error } = await supabaseBrowser().rpc("block_user", { p_user: userId });
+    setLoading(false);
+    if (error) return toast(errorMessage(error), "erro");
+    setOpen(false);
+    toast(`${nickname} foi bloqueado(a)`);
+    router.push("/social");
+    router.refresh();
+  };
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} className={className ?? "text-sm text-texto-3"}>
+        Bloquear
+      </button>
+      <Confirm
+        open={open}
+        title={`Bloquear ${nickname}?`}
+        message="Vocês deixam de ver o perfil, as publicações e os stories um do outro, e não podem mais trocar mensagens, presentes ou depoimentos. A amizade é desfeita. Ninguém é avisado. Dá para desbloquear em Configurações."
+        confirmLabel="Bloquear"
+        destructive
+        loading={loading}
+        onConfirm={block}
+        onClose={() => setOpen(false)}
+      />
     </>
   );
 }

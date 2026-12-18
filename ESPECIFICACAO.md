@@ -194,6 +194,14 @@ Aplicação social e operacional para organizar um clã no jogo **Sunday City**.
 - **Amizades:** pedir, aceitar, recusar, cancelar e desfazer. Se as duas pessoas pedirem, a amizade é aceita na hora. O contador abre os 5 amigos mais recentes (pela data em que a amizade foi aceita) e "Ver todos" abre a lista completa com busca e páginas. Até 30 pedidos esperando resposta por pessoa.
 - **Armazenamento:** as fotos são reduzidas no celular (até 1080 px). As fotos das publicações ficam num bucket privado e só são entregues a quem pode ver a publicação. Uma tarefa diária apaga, de quem tem mais de 30 publicações, as que passam das 30 mais recentes e têm mais de 30 dias (as fixadas ficam).
 
+**RN08c — Bræts Social: stories, destaques, notificações, privacidade e bloqueio (Fase 2b)**
+- **Stories:** uma foto com texto opcional (até 200 caracteres), para todos ou só amigos. Some em **24 horas**. Ficam em bolinhas no topo do Feed (anel colorido = novo; cinza = já visto) e no anel da foto do perfil. Só o autor vê **quem viu**. O autor apaga quando quiser. Até 30 stories por dia.
+- **Destaques:** ficam no perfil até o dono tirar. Nascem de um story ("Destacar") ou de fotos enviadas direto. Título até 30 caracteres (sugestões: Eventos, Família, Conquistas, Viagens, Memórias), capa escolhida pelo dono, até 50 fotos cada e até 20 destaques. Seguem quem pode ver o perfil.
+- **Notificações** (sino no cabeçalho): pedido e aceite de amizade, curtida, comentário, marcação, presente, depoimento e mensagem. Curtidas e mensagens repetidas da mesma pessoa viram uma só enquanto não forem lidas. Abrir a tela marca tudo como lido; abrir a conversa limpa as notificações dela. Cada tipo pode ser desligado em Configurações. Visitas **não** viram notificação: só a bolinha no contador. Lidas com mais de 60 dias são apagadas.
+- **Privacidade** (Configurações): quem vê o perfil completo (todos da Social ou só amigos — quem não pode ver enxerga só foto, nome e cargo); quem vê a lista de amigos e o status (todos, só amigos ou só eu); quem pode mandar mensagem (todos ou só amigos); receber presentes; receber depoimentos; mostrar online; mostrar aniversário.
+- **Bloquear** (no perfil): os dois deixam de se ver em perfil, feed, stories, destaques, busca, comentários, amigos, conversas e notificações; não trocam mensagem, presente, depoimento, pedido de amizade nem marcação. A amizade é desfeita. Ninguém é avisado. Desbloqueio em Configurações → Bloqueados.
+- **Armazenamento:** os stories ficam num bucket privado. A tarefa diária apaga os vencidos; as fotos que estão em algum destaque ficam.
+
 **RN09 — Depoimentos com aprovação**
 - Qualquer usuário escreve depoimento no perfil de outro. **Ele só aparece depois que o dono do perfil aceitar.** Enquanto espera, só o dono e o autor veem; o autor pode retirar.
 - O dono aceita, recusa, apaga ou denuncia. Os depoimentos anteriores à versão 2.0 continuam publicados.
@@ -224,6 +232,10 @@ Aplicação social e operacional para organizar um clã no jogo **Sunday City**.
 - **CA-09** Usuário `WAITLIST` acessa a Aba Social, vê os perfis, manda presente, escreve depoimento e usa o chat.
 - **CA-10** A abre perfil de B → A aparece (nome/foto) nos visitantes de B, que só B vê.
 - **CA-10b** A visita B três vezes no mesmo dia → A aparece uma vez só e o total de visitas de B sobe só 1. Com 6 visitantes diferentes, só os 5 mais recentes aparecem.
+- **CA-10c** A posta um story só para amigos → B (amigo) vê; C (não amigo) não vê. B vê → A vê B em "Quem viu"; B não vê essa lista. Depois de 24 h, some (se estiver num destaque, continua no destaque).
+- **CA-10d** A deixa o perfil só para amigos → C (não amigo) vê só foto, nome e cargo; as publicações de A não aparecem no feed de C.
+- **CA-10e** A bloqueia B → nenhum dos dois acha o outro na busca, no feed ou pelo link do perfil; B não consegue mandar mensagem, presente, depoimento nem pedido de amizade para A.
+- **CA-10f** B curte duas vezes a mesma publicação de A → A recebe uma notificação só.
 - **CA-11** A escreve depoimento para B → só aparece para os outros depois que B aceitar.
 - **CA-11b** B apaga um depoimento recebido → some do perfil. O autor, o Líder, Admin e Moderador não veem a opção de apagar.
 - **CA-12** Após um check-in (+10 pts), usuário envia presente de 10 pts; saldo −10 e presente aparece no perfil do destinatário.

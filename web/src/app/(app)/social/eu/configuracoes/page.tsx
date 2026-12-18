@@ -5,13 +5,16 @@ import { TopBar } from "@/components/shell/top-bar";
 import { buttonClass, Panel, SectionTitle } from "@/components/ui";
 import { requireProfile } from "@/lib/session";
 import { DeactivateSelf } from "../../social-client";
-import { EmailForm, NameForm, PasswordForm, PrivacyForm } from "./settings-client";
+import { createClient } from "@/lib/supabase/server";
+import { BlockedList, EmailForm, NameForm, NotificationPrefs, PasswordForm, PrivacyForm } from "./settings-client";
 
 export const metadata: Metadata = { title: "Configurações" };
 
 /** Configurações da conta (RF-11). Dados privados não aparecem no perfil público. */
 export default async function ConfiguracoesPage() {
   const me = await requireProfile();
+  const supabase = await createClient();
+  const { data: blocks } = await supabase.rpc("my_blocks");
   return (
     <>
       <TopBar title="Configurações" />
@@ -40,16 +43,36 @@ export default async function ConfiguracoesPage() {
 
       <SectionTitle>Privacidade</SectionTitle>
       <Panel className="flex flex-col gap-4">
-        <PrivacyForm showOnline={me.show_online} showBirthday={me.show_birthday} />
-        <p className="text-sm text-texto-3">
-          Quem vê suas publicações, amigos e status, bloqueios e notificações chegam com o feed, na próxima etapa.
-        </p>
+        <PrivacyForm
+          initial={{
+            profile_audience: me.profile_audience,
+            friends_list_visibility: me.friends_list_visibility,
+            status_visibility: me.status_visibility,
+            messages_from: me.messages_from,
+            allow_gifts: me.allow_gifts,
+            allow_testimonials: me.allow_testimonials,
+            show_online: me.show_online,
+            show_birthday: me.show_birthday,
+          }}
+        />
+      </Panel>
+
+      <span id="notificacoes" />
+      <SectionTitle>Notificações</SectionTitle>
+      <Panel className="flex flex-col gap-4">
+        <NotificationPrefs muted={me.muted_notifications ?? []} />
+      </Panel>
+
+      <SectionTitle>Bloqueados</SectionTitle>
+      <Panel className="flex flex-col gap-2">
+        <BlockedList initial={blocks ?? []} />
+        <p className="text-sm text-texto-3">Para bloquear alguém, use “Bloquear” no perfil da pessoa.</p>
       </Panel>
 
       <SectionTitle>Ajuda</SectionTitle>
       <Panel className="flex flex-col gap-2 text-texto-2">
         <p>Algum problema no app ou com alguém da Família? Fale com o Líder ou com um Admin pelo chat.</p>
-        <p className="text-sm text-texto-3">Para denunciar um perfil ou depoimento, use “Denunciar” no próprio perfil.</p>
+        <p className="text-sm text-texto-3">Para denunciar um perfil, publicação ou depoimento, use “Denunciar” nele.</p>
       </Panel>
 
       <div className="mt-2 flex flex-col gap-3 border-t border-uva-clara pt-4">
