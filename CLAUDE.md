@@ -30,4 +30,7 @@ App da Família Braets (clã do jogo Sunday City). Responder em **pt-BR**.
 
 Em 18/12: rodapé no iPhone (fundo do html = cor da barra + ViewportFix), loading.tsx nos módulos, getClaims no lugar de getUser, migration 0005 (foto de perfil, Ro Líder, Otta Admin).
 
+Meu Perfil 2.0 (PDF `Braets_Social_Perfil_2.0.pdf`): Fase 1 na migration 0006 (status, bio, visitas 1/24h só para o dono, depoimentos com aprovação, presentes com mensagem/favorito/oculto, denúncias em Admin → Denúncias, exclusão de conta pela staff, Editar perfil, Configurações). Decisões do usuário: Feed substitui a tela "Perfis" (lista vira busca); sem visita anônima; Lista de Espera usa todo o Social, inclusive publicar; denúncias: Líder, Admins e Moderador SC; só Líder/Admin/Moderador SC excluem contas; @usuário troca 1x a cada 30 dias; fotos de quem posta muito são apagadas após 30 dias para poupar o Storage. Próximo: Fase 2a (publicações, feed, curtidas, comentários, amizades), depois 2b (stories, destaques, notificações, privacidade completa).
+Testar SQL: Postgres 16 local com stubs de auth/storage (ver histórico); migrations novas sempre testadas antes de entregar.
+
 Pendências conhecidas: imagens da Atualização 1.15 na Consulta; itens "Em aberto" do `README.md` (moderação do chat, reativação de perfil, cargo do ex-Líder etc.).

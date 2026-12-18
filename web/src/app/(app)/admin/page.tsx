@@ -36,6 +36,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   ]);
   const list = ((waitlist ? waiting : members) ?? []) as Row[];
   const powers = hasLeaderPowers(me);
+  const canReview = powers || me.role === "ADMIN";
 
   return (
     <>
@@ -44,8 +45,9 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
         label="Seções do Admin"
         items={[
           { href: "/admin", label: `Membros ${members?.length ?? 0}`, active: !waitlist },
-          { href: "/admin?aba=espera", label: `Na espera ${waiting?.length ?? 0}`, active: waitlist },
+          { href: "/admin?aba=espera", label: `Espera ${waiting?.length ?? 0}`, active: waitlist },
           { href: "/admin/equipes", label: "Equipes", active: false },
+          ...(canReview ? [{ href: "/admin/denuncias", label: "Denúncias", active: false }] : []),
         ]}
       />
       {list.length === 0 ? (
@@ -81,7 +83,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
                 </div>
                 {waitlist && powers ? <PromoteButton id={u.id} nickname={u.nickname} /> : null}
                 {u.id !== me.id ? (
-                  <MemberMenu user={user} viewerIsLeader={me.role === "LEADER"} viewerPowers={powers} groups={groups ?? []} />
+                  <MemberMenu user={user} viewerIsLeader={me.role === "LEADER"} viewerPowers={powers} viewerIsAdmin={me.role === "ADMIN"} groups={groups ?? []} />
                 ) : null}
               </li>
             );

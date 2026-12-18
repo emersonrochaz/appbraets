@@ -174,15 +174,21 @@ Aplicação social e operacional para organizar um clã no jogo **Sunday City**.
 - Todos os usuários com perfil ativo, inclusive `WAITLIST`, acessam a Aba Social e veem os perfis.
 - Para `WAITLIST`, a Aba Social é a única parte do app disponível.
 
-**RN08 — Perfil e visitantes (estilo Orkut)**
-- Perfil exibe: foto, nickname, cargo, grupo BlackJack, vitrine de presentes, mural de depoimentos, visitantes recentes.
-- Cada abertura do perfil de **outra** pessoa grava visitante + data/hora. Visita ao próprio perfil não conta.
-- **Visitantes recentes:** mostra os **10 mais recentes**, cada pessoa **uma única vez** (vale a visita mais recente dela).
+**RN08 — Perfil e visitantes (Meu Perfil 2.0, `Braets_Social_Perfil_2.0.pdf`)**
+- Perfil exibe: status de 24 h acima da foto, foto com a disponibilidade, nome de exibição, @usuário, cargo, selo de Moderador SC, equipe, biografia (até 200 caracteres), Instagram, link externo, TAG e aniversário (se a pessoa deixar visível).
+- Contadores: **Publicações | Amigos | Visitas**. Abas: **Publicações, Presentes e Depoimentos**.
+- Cada abertura do perfil de **outra** pessoa grava a visita. Visita ao próprio perfil não conta. **Não existe visita anônima.**
+- O total de visitas conta **no máximo uma visita de cada pessoa a cada 24 horas**.
+- **Lista de visitantes: só o dono vê**, com os **5 mais recentes**, cada pessoa uma única vez (vale a visita mais recente). Um ponto no contador avisa as visitas novas e some ao abrir a lista.
+- **Editar perfil:** foto, nome de exibição, @usuário (**uma troca a cada 30 dias**; links antigos param de funcionar), bio, status, disponibilidade, aniversário, Instagram, TAG e link externo. Cargo, equipe e selos só pela administração.
+- **Configurações:** nome, e-mail e senha (os dois pedem a senha atual), privacidade (mostrar online e aniversário), ajuda, sair e desativar o próprio perfil.
+- **Excluir conta:** só o Líder, os Admins e o Moderador SC, pela Administração. A conta não pode ser reativada e o login é bloqueado; o histórico fica guardado. Ninguém exclui o Líder nem um Moderador SC, e Admin não exclui outro Admin.
+- **Denúncias** (perfil e depoimento) vão para o Líder, os Admins e o Moderador SC, em Admin → Denúncias.
 
-**RN09 — Depoimentos públicos**
-- Qualquer usuário escreve depoimento no perfil de outro.
-- Os depoimentos ficam visíveis para todos que acessam a Aba Social.
-- **Só o dono do perfil que recebeu** pode apagar um depoimento. Ninguém mais (nem Líder, Admin ou Moderador).
+**RN09 — Depoimentos com aprovação**
+- Qualquer usuário escreve depoimento no perfil de outro. **Ele só aparece depois que o dono do perfil aceitar.** Enquanto espera, só o dono e o autor veem; o autor pode retirar.
+- O dono aceita, recusa, apaga ou denuncia. Os depoimentos anteriores à versão 2.0 continuam publicados.
+- **Só o dono do perfil que recebeu** pode apagar um depoimento publicado. A staff remove só pela análise de uma denúncia.
 
 **RN10 — Check-in e presentes**
 - Cada check-in soma **10 pontos** em `checkin_points`.
@@ -207,9 +213,9 @@ Aplicação social e operacional para organizar um clã no jogo **Sunday City**.
 
 **Critérios de aceite**
 - **CA-09** Usuário `WAITLIST` acessa a Aba Social, vê os perfis, manda presente, escreve depoimento e usa o chat.
-- **CA-10** A abre perfil de B → A aparece (nome/foto) nos visitantes recentes de B.
-- **CA-10b** A visita B três vezes → A aparece uma vez só. Com 11 visitantes diferentes, só os 10 mais recentes aparecem.
-- **CA-11** A escreve depoimento para B → qualquer usuário vê no perfil de B.
+- **CA-10** A abre perfil de B → A aparece (nome/foto) nos visitantes de B, que só B vê.
+- **CA-10b** A visita B três vezes no mesmo dia → A aparece uma vez só e o total de visitas de B sobe só 1. Com 6 visitantes diferentes, só os 5 mais recentes aparecem.
+- **CA-11** A escreve depoimento para B → só aparece para os outros depois que B aceitar.
 - **CA-11b** B apaga um depoimento recebido → some do perfil. O autor, o Líder, Admin e Moderador não veem a opção de apagar.
 - **CA-12** Após um check-in (+10 pts), usuário envia presente de 10 pts; saldo −10 e presente aparece no perfil do destinatário.
 - **CA-12b** Novo check-in antes de completar 2 horas do anterior → bloqueado; com 2 horas ou mais → liberado (+10 pts).

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Confirm, errorMessage, Sheet, useToast } from "@/components/overlay";
 import { Button, Field, inputClass, Notice } from "@/components/ui";
 import { supabaseBrowser } from "@/lib/supabase/browser";
+import { deleteAccount } from "./actions";
 import { ROLE_LABEL, type ModTier, type Role } from "@/lib/types";
 
 export type AdminUser = {
@@ -44,18 +45,20 @@ export function PromoteButton({ id, nickname }: { id: string; nickname: string }
   );
 }
 
-type Dialog = null | "role" | "demote" | "deactivate" | "transfer" | "group";
+type Dialog = null | "role" | "demote" | "deactivate" | "transfer" | "group" | "delete";
 
 /** Menu ⋯ de cada pessoa. O que aparece depende de quem olha (RN15). */
 export function MemberMenu({
   user,
   viewerIsLeader,
   viewerPowers,
+  viewerIsAdmin = false,
   groups,
 }: {
   user: AdminUser;
   viewerIsLeader: boolean;
   viewerPowers: boolean;
+  viewerIsAdmin?: boolean;
   groups: { id: string; name: string }[];
 }) {
   const [menu, setMenu] = useState(false);
@@ -87,6 +90,14 @@ export function MemberMenu({
     if (canManage) actions.push({ label: "Mandar para a Lista de Espera", d: "demote", danger: true });
   }
   if (canManage) actions.push({ label: "Desativar perfil", d: "deactivate", danger: true });
+  // Excluir conta: Líder, Admins e Moderador SC. Ninguém exclui o Líder nem um Moderador SC;
+  // Admin não exclui outro Admin.
+  const canDelete =
+    (viewerPowers || viewerIsAdmin) && user.role !== "LEADER" && !user.modAccess && (user.role !== "ADMIN" || viewerPowers);
+  if (canDelete) actions.push({ label: "Excluir conta", d: "delete", danger: true });
+  const toast = useToast();
+  const router = useRouter();
+  const [deleting, setDeleting] = useState(false);
 
   if (actions.length === 0) return null;
 
@@ -165,6 +176,34 @@ export function MemberMenu({
         onClose={close}
         onConfirm={() => done("deactivate_user", { p_user: user.id }, "Perfil desativado")}
       />
+
+      <Confirm
+        open={dialog === "delete"}
+        title={`Excluir a conta de ${user.nickname}?`}
+        message="A pessoa sai do app de vez: não consegue mais entrar nem reativar. Depoimentos, presentes e mensagens ficam guardados."
+        confirmLabel="Excluir conta"
+        destructive
+        loading={deleting}
+        onClose={() => {
+          close();
+          setTyped("");
+        }}
+        onConfirm={async () => {
+          if (typed.trim().toLowerCase() !== user.nickname.toLowerCase()) return;
+          setDeleting(true);
+          const r = await deleteAccount(user.id);
+          setDeleting(false);
+          if (r.error) return toast(r.error, "erro");
+          toast("Conta excluída");
+          setTyped("");
+          close();
+          router.refresh();
+        }}
+      >
+        <Field label={`Digite ${user.nickname} para confirmar`}>
+          <input value={typed} onChange={(e) => setTyped(e.target.value)} className={inputClass} autoComplete="off" />
+        </Field>
+      </Confirm>
 
       <Confirm
         open={dialog === "transfer"}

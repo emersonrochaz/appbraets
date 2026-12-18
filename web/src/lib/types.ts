@@ -21,6 +21,62 @@ export type MyProfile = {
   group_name: string | null;
   server_mod_access: boolean;
   server_mod_tier: ModTier | null;
+  deleted?: boolean;
+  bio: string | null;
+  instagram: string | null;
+  external_link: string | null;
+  status_text: string | null;
+  status_expires_at: string | null;
+  availability: Availability;
+  show_online: boolean;
+  show_birthday: boolean;
+  username_changed_at: string | null;
+};
+
+export type Availability = "ONLINE" | "AWAY" | "DND" | "INVISIBLE" | "PLAYING";
+/** O que os outros veem: OFFLINE quando a pessoa não está com o app aberto. */
+export type ShownAvailability = Availability | "OFFLINE";
+
+export const AVAILABILITY_LABEL: Record<ShownAvailability, string> = {
+  ONLINE: "Online",
+  AWAY: "Ausente",
+  DND: "Não perturbe",
+  INVISIBLE: "Invisível",
+  PLAYING: "Jogando Sunday City",
+  OFFLINE: "Offline",
+};
+
+export const AVAILABILITY_COLOR: Record<ShownAvailability, string> = {
+  ONLINE: "#2CD3C4",
+  AWAY: "#FFC83D",
+  DND: "#FF7A6B",
+  INVISIBLE: "#9E92C4",
+  PLAYING: "#7C3AED",
+  OFFLINE: "#6B5F92",
+};
+
+/** Perfil visto na Social (profile_details). */
+export type ProfileDetails = {
+  id: string;
+  username: string;
+  nickname: string;
+  avatar_url: string | null;
+  role: Role;
+  group_name: string | null;
+  server_mod_access: boolean;
+  birthday: string | null;
+  bio: string | null;
+  instagram: string | null;
+  external_link: string | null;
+  game_tag: string;
+  status_text: string | null;
+  status_expires_at: string | null;
+  availability: ShownAvailability | null;
+  visits_total: number;
+  new_visits: number | null;
+  posts_total: number;
+  friends_total: number;
+  pending_testimonials: number | null;
 };
 
 export type PublicUser = {

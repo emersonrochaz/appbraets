@@ -13,7 +13,7 @@ function Submit({ pending, children, variant = "primario" }: { pending: boolean;
   );
 }
 
-function PasswordInput({ name, autoComplete, onChange }: { name: string; autoComplete: string; onChange?: (v: string) => void }) {
+export function PasswordInput({ name, autoComplete, onChange }: { name: string; autoComplete: string; onChange?: (v: string) => void }) {
   const [show, setShow] = useState(false);
   return (
     <span className="relative flex">
@@ -41,7 +41,7 @@ function PasswordInput({ name, autoComplete, onChange }: { name: string; autoCom
   );
 }
 
-function PasswordChecklist({ value }: { value: string }) {
+export function PasswordChecklist({ value }: { value: string }) {
   return (
     <ul className="flex flex-col gap-1 text-sm" aria-live="polite">
       {PASSWORD_RULES.map((r) => {

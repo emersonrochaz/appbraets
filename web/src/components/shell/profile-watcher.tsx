@@ -23,6 +23,8 @@ export function ProfileWatcher({ watchKey }: { watchKey: string }) {
       if (busy || document.visibilityState !== "visible") return;
       busy = true;
       try {
+        // Presença (RF-12): o banco só grava uma vez por minuto.
+        void supabase.rpc("touch_presence");
         const { data } = await supabase.rpc("my_profile");
         const p = data as MyProfile | null;
         if (!p) return router.refresh();
@@ -32,6 +34,7 @@ export function ProfileWatcher({ watchKey }: { watchKey: string }) {
         busy = false;
       }
     };
+    void check();
     const timer = setInterval(check, 15000);
     document.addEventListener("visibilitychange", check);
     return () => {

@@ -1,9 +1,9 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Countdown } from "@/components/countdown";
 import { Confirm, errorMessage, Sheet, useToast } from "@/components/overlay";
-import { Button, Notice, Panel, textareaClass } from "@/components/ui";
+import { Button, inputClass, Notice, Panel, textareaClass } from "@/components/ui";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 
 /** Check-in: +10 pontos a cada 2 horas (RN10). */
@@ -53,26 +53,32 @@ type Gift = { id: string; name: string; emoji: string; cost_points: number };
 export function SendGift({ receiverId, receiverName, gifts, points }: { receiverId: string; receiverName: string; gifts: Gift[]; points: number }) {
   const [open, setOpen] = useState(false);
   const [sending, setSending] = useState<string | null>(null);
+  const [message, setMessage] = useState("");
   const toast = useToast();
   const router = useRouter();
 
   const send = async (g: Gift) => {
     setSending(g.id);
-    const { error } = await supabaseBrowser().rpc("send_gift", { p_receiver: receiverId, p_gift: g.id });
+    const { error } = await supabaseBrowser().rpc("send_gift", { p_receiver: receiverId, p_gift: g.id, p_message: message });
     setSending(null);
     if (error) return toast(errorMessage(error), "erro");
     toast(`${g.name} enviado para ${receiverName}`);
+    setMessage("");
     setOpen(false);
     router.refresh();
   };
 
   return (
     <>
-      <Button variant="destaque" onClick={() => setOpen(true)}>
+      <Button variant="destaque" size="md" className="flex-1" onClick={() => setOpen(true)}>
         Mandar presente
       </Button>
       <Sheet open={open} onClose={() => setOpen(false)} title={`Presente para ${receiverName}`}>
         <p className="text-texto-2">Você tem {points} pontos. Faça check-in a cada 2 horas para ganhar mais.</p>
+        <label className="flex flex-col gap-1.5">
+          <span className="text-sm font-semibold text-texto-2">Mensagem (opcional)</span>
+          <input value={message} maxLength={140} onChange={(e) => setMessage(e.target.value)} placeholder="Escreva um recado curto" className={inputClass} />
+        </label>
         <ul className="grid grid-cols-2 gap-2">
           {gifts.map((g) => (
             <li key={g.id}>
@@ -95,7 +101,7 @@ export function SendGift({ receiverId, receiverName, gifts, points }: { receiver
 }
 
 /** Escrever depoimento (RN09). */
-export function WriteTestimonial({ targetId }: { targetId: string }) {
+export function WriteTestimonial({ targetId, targetName }: { targetId: string; targetName: string }) {
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(false);
   const toast = useToast();
@@ -107,7 +113,7 @@ export function WriteTestimonial({ targetId }: { targetId: string }) {
     setLoading(false);
     if (error) return toast(errorMessage(error), "erro");
     setText("");
-    toast("Depoimento publicado");
+    toast(`Depoimento enviado. Ele aparece quando ${targetName} aprovar.`);
     router.refresh();
   };
   return (
@@ -124,76 +130,9 @@ export function WriteTestimonial({ targetId }: { targetId: string }) {
         className={textareaClass}
       />
       <Button variant="primario" size="md" loading={loading} disabled={!text.trim()} onClick={submit} className="self-end">
-        Publicar depoimento
+        Enviar depoimento
       </Button>
     </div>
-  );
-}
-
-/** Apagar depoimento: só aparece para o dono do perfil que recebeu (CA-11b). */
-export function DeleteTestimonial({ id, author }: { id: string; author: string }) {
-  const [open, setOpen] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const toast = useToast();
-  const router = useRouter();
-  return (
-    <>
-      <button type="button" onClick={() => setOpen(true)} className="text-sm text-coral">
-        Apagar
-      </button>
-      <Confirm
-        open={open}
-        title="Apagar este depoimento?"
-        message={`O depoimento de ${author} some do seu perfil.`}
-        confirmLabel="Apagar depoimento"
-        destructive
-        loading={loading}
-        onClose={() => setOpen(false)}
-        onConfirm={async () => {
-          setLoading(true);
-          const { error } = await supabaseBrowser().from("testimonials").delete().eq("id", id);
-          setLoading(false);
-          if (error) return toast(errorMessage(error), "erro");
-          setOpen(false);
-          toast("Depoimento apagado");
-          router.refresh();
-        }}
-      />
-    </>
-  );
-}
-
-/** Trocar a foto do perfil. */
-export function ChangePhoto({ userId }: { userId: string }) {
-  const input = useRef<HTMLInputElement>(null);
-  const [loading, setLoading] = useState(false);
-  const toast = useToast();
-  const router = useRouter();
-  const upload = async (file: File) => {
-    if (!["image/png", "image/jpeg", "image/webp"].includes(file.type)) return toast("Use uma imagem PNG, JPG ou WEBP.", "erro");
-    if (file.size > 2 * 1024 * 1024) return toast("A foto precisa ter até 2 MB.", "erro");
-    setLoading(true);
-    const supabase = supabaseBrowser();
-    const path = `${userId}/foto-${Date.now()}.${file.type.split("/")[1]}`;
-    const { error } = await supabase.storage.from("avatars").upload(path, file, { upsert: true, contentType: file.type });
-    if (error) {
-      setLoading(false);
-      return toast(errorMessage(error), "erro");
-    }
-    const { data } = supabase.storage.from("avatars").getPublicUrl(path);
-    const { error: e2 } = await supabase.rpc("set_avatar", { p_url: data.publicUrl });
-    setLoading(false);
-    if (e2) return toast(errorMessage(e2), "erro");
-    toast("Foto trocada");
-    router.refresh();
-  };
-  return (
-    <>
-      <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
-      <Button variant="contorno" size="md" loading={loading} onClick={() => input.current?.click()}>
-        Trocar foto
-      </Button>
-    </>
   );
 }
 

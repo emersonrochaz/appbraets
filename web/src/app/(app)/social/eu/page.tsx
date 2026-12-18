@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { ProfileView } from "../profile-view";
+import { parseTab, ProfileView } from "../profile-view";
 
 export const metadata: Metadata = { title: "Meu perfil" };
 
-export default function MeuPerfilPage() {
-  return <ProfileView username={null} />;
+export default async function MeuPerfilPage({ searchParams }: PageProps<"/social/eu">) {
+  const { aba } = await searchParams;
+  return <ProfileView username={null} tab={parseTab(aba)} />;
 }
