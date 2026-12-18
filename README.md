@@ -31,6 +31,7 @@ O Braets organiza a vida do clã fora do jogo. Cada membro tem perfil, junta pon
 | 🗺️ | **BOX** | Mapa do jogo com os boxes 1 a 20: marca o box encontrado, o pino aparece para todos e a rota liga os pontos. O ciclo vira às **09:00** e às **21:00** (horário de Brasília) |
 | 💬 | **Social** | Perfis com visitantes recentes, depoimentos, vitrine de presentes, check-in (+10 pts a cada 2 h), aniversariantes do mês e chat (sala geral + conversa privada) |
 | 🛡️ | **Admin** | Listas de membros e de espera, promoção, troca de cargo, transferência de liderança e equipes BlackJack |
+| ⚖️ | **Moderação Servidor** | Só com acesso específico. Consulta rápida das regras e das atualizações do jogo, análise de prints de ocorrências do servidor oficial com ajuda de IA e registro das decisões. Sugere, mas não age no Discord |
 
 ## Cargos
 
@@ -43,6 +44,8 @@ O Braets organiza a vida do clã fora do jogo. Cada membro tem perfil, junta pon
 | **Lista de Espera** | Só a Social. Todo cadastro novo começa aqui até o Líder promover |
 
 Toda permissão é validada no servidor, e não só escondendo o botão na tela.
+
+O módulo **Moderação Servidor** não depende do cargo: só o Líder dá o acesso, junto com o tier da pessoa na moderação do servidor oficial (Tier 0 a Tier 3).
 
 ## Identidade visual
 
@@ -86,6 +89,8 @@ Tipografia: **Lilita One** nos títulos e números, **Figtree** no resto do text
 - Se cada box precisa ter valor ou recompensa, além do número e da posição
 - Quem pode reativar um perfil desativado pelo Líder
 - Que cargo o ex-Líder assume depois de transferir a liderança
+- Se o servidor oficial do Sunday City permite enviar prints de ocorrências para o app e para a IA
+- Quem concede o acesso à Moderação Servidor e quem edita a Consulta
 
 ---
 
