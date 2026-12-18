@@ -29,9 +29,9 @@ export function Sheet({
       onClick={(e) => {
         if (e.target === ref.current) onClose();
       }}
-      className="fixed inset-x-0 bottom-0 top-auto m-0 mx-auto max-h-[90dvh] w-full max-w-[480px] overflow-y-auto rounded-t-[28px] bg-uva p-0 text-texto shadow-[0_-6px_28px_rgba(0,0,0,.5)] backdrop:bg-[rgba(10,5,24,.62)]"
+      className="fixed inset-x-0 bottom-0 top-auto m-0 mx-auto max-h-[calc(90dvh-env(safe-area-inset-top))] w-full max-w-[480px] overflow-y-auto rounded-t-[28px] bg-uva p-0 text-texto shadow-[0_-6px_28px_rgba(0,0,0,.5)] backdrop:bg-[rgba(10,5,24,.62)]"
     >
-      <div className="flex flex-col gap-3 px-4 pb-8 pt-2.5">
+      <div className="flex flex-col gap-3 px-4 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-2.5">
         <span aria-hidden className="mx-auto mb-2 h-1 w-10 rounded-full bg-borda" />
         <h2 className="font-display text-[22px] leading-tight">{title}</h2>
         {children}
@@ -92,7 +92,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={show}>
       {children}
-      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-24 z-50 flex justify-center px-4">
+      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-50 flex justify-center px-4">
         {toast ? (
           <p
             key={toast.id}

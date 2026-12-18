@@ -100,7 +100,7 @@ export function ChatRoom({ me, partner, initial, people }: { me: PublicUser; par
       </ol>
       <div ref={bottom} />
       <form
-        className="sticky bottom-24 flex gap-2 rounded-2xl bg-noite py-2"
+        className="sticky bottom-[calc(6rem+env(safe-area-inset-bottom))] flex gap-2 rounded-2xl bg-noite py-2"
         onSubmit={(e) => {
           e.preventDefault();
           void send();

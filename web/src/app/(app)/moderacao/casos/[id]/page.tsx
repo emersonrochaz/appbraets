@@ -178,7 +178,7 @@ export default async function CasoPage({ params, searchParams }: PageProps<"/mod
       )}
 
       {!archived ? (
-        <div className="fixed inset-x-0 bottom-20 z-30 bg-noite/95 px-4 py-3 backdrop-blur">
+        <div className="fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-30 bg-noite/95 px-4 py-3 backdrop-blur">
           <div className="mx-auto flex max-w-[480px] flex-col gap-2">
             {!decided ? <p className="text-center text-sm text-texto-2">A decisão é sua. Isto é uma sugestão.</p> : null}
             <div className="flex gap-2">
