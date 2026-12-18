@@ -100,8 +100,8 @@ export function SignUpForm() {
 
       <h2 className="mt-2 text-lg font-bold">No jogo</h2>
       <Field label="Nickname" error={fe.nickname}>{input("nickname")}</Field>
-      <Field label="ID do jogador" error={fe.game_tag} hint="O número que aparece no seu perfil do jogo.">
-        {input("game_tag", { inputMode: "numeric" })}
+      <Field label="TAG" error={fe.game_tag} hint="A TAG que aparece no seu perfil do jogo.">
+        {input("game_tag", { autoCapitalize: "characters", autoCorrect: "off", spellCheck: false })}
       </Field>
 
       {state?.error ? <Notice tone="error">{state.error}</Notice> : null}

@@ -73,7 +73,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
                     ) : null}
                   </span>
                   <span className="truncate text-sm text-texto-2">
-                    {u.name}, ID {u.game_tag}
+                    {u.name}, TAG {u.game_tag}
                   </span>
                   <span className="text-xs text-texto-3">
                     {waitlist ? `Na fila desde ${onDate(u.created_at).replace(/^em /, "")}` : u.group_name ? `Equipe ${u.group_name}` : "Sem equipe"}

@@ -54,7 +54,7 @@ const signUpSchema = z.object({
   email: z.string().trim().toLowerCase().email("Informe um e-mail válido.").max(255),
   password: z.string().refine(isValidPassword, "A senha não cumpre as regras."),
   nickname: z.string().trim().min(1, "Informe o nickname do jogo.").max(50),
-  game_tag: z.string().trim().min(1, "Informe o ID do jogador.").max(50),
+  game_tag: z.string().trim().min(1, "Informe a sua TAG.").max(50),
 });
 
 export async function signUp(_: FormState, form: FormData): Promise<FormState> {
@@ -75,7 +75,7 @@ export async function signUp(_: FormState, form: FormData): Promise<FormState> {
     ["username", v.username, "Já tem alguém com esse nome de usuário."],
     ["email", v.email, "Já tem alguém com esse e-mail."],
     ["nickname", v.nickname, "Já tem alguém com esse nickname."],
-    ["game_tag", v.game_tag, "Já tem alguém com esse ID do jogo."],
+    ["game_tag", v.game_tag, "Já tem alguém com essa TAG."],
   ] as const;
   const fieldErrors: Record<string, string> = {};
   for (const [col, value, msg] of checks) {
