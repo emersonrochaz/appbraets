@@ -34,6 +34,13 @@ html {
   color-scheme: dark;
 }
 
+/* No iPhone, com o app na tela de início, a página termina acima da barra de gestos e o
+   sistema pinta essa faixa com o fundo do <html>. Nas telas com a barra de navegação, o
+   fundo do <html> passa a ser o da barra; o <body> continua com o fundo escuro da página. */
+html:has(nav[aria-label="Navegação principal"]) {
+  background: var(--color-uva);
+}
+
 body {
   font-family: var(--font-sans);
   -webkit-tap-highlight-color: transparent;
