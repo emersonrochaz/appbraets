@@ -166,6 +166,7 @@ Lilita One tem o peso e o arredondado do letreiro do jogo; fica restrita a títu
 - `WAITLIST` vê uma faixa fixa no topo, em `uva-clara`: **"Você está na Lista de Espera. Por enquanto dá para usar a parte social; o Líder decide quando você entra na Família Braets."**
 - Endereço direto para Início/Mural/BOX/Admin sem permissão → vai para Perfis com o aviso "Essa área ainda não está liberada para você" (CA-04b).
 - Mudança de cargo em tempo real: a barra troca na hora; se a tela atual deixou de ser permitida, o app leva para Perfis e explica (CA-17, CA-23).
+- **Moderação Servidor (acesso específico, RN18):** não entra na barra inferior, que já tem 5 itens. Quem tem acesso vê um **escudo** no cabeçalho, à esquerda da foto, com `aria-label="Moderação Servidor"`. Quem não tem acesso não vê o escudo.
 
 ### 3.2 Seções da Social para os demais cargos
 
@@ -189,6 +190,11 @@ Para quem tem a barra principal, a aba **Social** abre Perfis, e as seções Cha
 /(app)/social/aniversarios
 /(app)/admin                  ← LEADER, ADMIN, MODERATOR
 /(app)/admin/equipes
+/(app)/moderacao              ← só com server_mod_access (RN18); abre a Consulta
+/(app)/moderacao/consulta/[slug]
+/(app)/moderacao/ocorrencia   ← nova análise de prints
+/(app)/moderacao/casos
+/(app)/moderacao/casos/[id]
 ```
 
 ---
@@ -418,6 +424,58 @@ Para ADMIN/MODERATOR as ações do Líder **não aparecem**; a folha termina com
   [ Passar a liderança ]                 ← sol, ativo só com o nick certo
   ```
 - **Equipes:** lista com nome e número de membros; "Nova equipe". Dentro da equipe: renomear, membros com "Mudar de equipe", e "Excluir equipe" ("Os 6 membros ficam sem equipe.").
+- **Acesso à Moderação Servidor (só o Líder, RN18):** na folha ⋯ de um membro, "Dar acesso à Moderação Servidor" abre a escolha do tier (Tier 0 a Tier 3, cada um com uma linha do limite: "Tier 0: advertência e mute de até 3 h"). Quem já tem acesso mostra "Mudar tier" e "Tirar acesso à Moderação Servidor" (diálogo: "Ana perde na hora o acesso ao módulo. Os casos dela continuam guardados.").
+
+### 4.8 ▣ Moderação Servidor — RN18 a RN22 · CA-30 a CA-41
+
+Abre pelo escudo do cabeçalho. Título "Moderação" com o selo do tier de quem vê ("Tier 0"). Abas em pílula: **Consulta** · **Ocorrência** · **Casos**. Uma faixa fixa abaixo das abas lembra: "Isto não age no Discord. A decisão é sua."
+
+#### Consulta — RN19 · CA-33, CA-34
+```
+[ Buscar nas regras e atualizações      🔍 ]
+[ Perguntar à IA ]                        ← contorno
+
+Regras do servidor          8 seções  ›
+Regras da moderação         tiers e escalonamento  ›
+Atualização 1.15            Clubes e eventos  ›
+```
+- Busca mostra o trecho com a palavra em destaque e o nome da seção; um toque abre o trecho.
+- **Perguntar à IA:** folha com campo "Qual é a dúvida do jogador?". A resposta vem com "Fonte: Atualização 1.15 › Ilha do Clube" como link. Sem resposta na Consulta: "Não encontrei isso nas regras nem nas atualizações."
+- Página de seção: texto em Markdown, imagens em largura total com legenda; "Editar" no fim da página, e "Histórico" com as versões anteriores e "Restaurar".
+
+#### Ocorrência — RN20 · CA-35 a CA-38
+```
+Prints da ocorrência (até 5)
+[ + ] [img] [img]                         ← miniaturas 72 px, ✕ para tirar
+O que aconteceu? (opcional)  [                 ]
+ID do Discord do envolvido   [                 ]
+O caso envolve você, um amigo ou parente?  ( ) Sim  (•) Não
+[        Analisar        ]                ← primário; ativo com 1 print ou mais
+```
+- Enquanto analisa: "Analisando os prints…" com skeleton dos blocos do resultado.
+- **Resultado:** um painel com selo de gravidade, depois os blocos na ordem da RN20, cada um com título curto:
+  - **Gravidade:** selo com texto e cor: Nenhuma `texto-3`, Leve `mar`, Moderada `sol`, Grave `#FF9E6B`, Crítica `coral`. Nunca só a cor.
+  - **O que você pode fazer:** a ação sugerida em destaque ("Advertência" ou "Escalar para Tier 2"), com a regra que justifica.
+  - **Escalar:** quando houver, bloco com borda `sol` e o motivo ("Tudo além de mute de 3 h sai do Tier 0").
+  - **Antes de decidir, confira:** lista curta.
+  - **Mensagem para o jogador** e **Registro para o canal de provas:** cada um com botão "Copiar" (toast "Texto copiado").
+  - **Confiança:** texto ("Confiança média: o print não mostra a mensagem anterior").
+  - Rodapé fixo: "A decisão é sua. Isto é uma sugestão." + botão **Registrar decisão**.
+- **Conflito de interesses = Sim:** em vez do resultado, "Este caso não deve ser decidido por você. Passe para um tier acima." + "Registrar como escalado".
+- **IA recusou ou falhou:** "A IA não analisou este caso. Os prints ficaram salvos no caso." + "Tentar de novo" e "Decidir sem a IA".
+
+#### Registrar decisão — RN21 · CA-39
+- Folha com a ação (Nenhuma, Advertência, Mute, Apagar mensagens, Escalar), duração do mute (só até o limite do tier; acima aparece "Seu limite é mute de até 3 h. Registre como escalado."), para quem escalou, "Segui a sugestão da IA" (sim/não) e observação. Botão "Registrar decisão" → toast "Decisão registrada".
+
+#### Casos — RN21, RN22 · CA-40, CA-41
+```
+[Todos] [Em análise] [Escalados] [Decididos]
+(PL) PlayerName123                Escalado   ›
+     Ameaça no #general, 17/12 às 21:14
+```
+- Busca por ID do Discord ou nick; no caso aberto, "Casos anteriores deste jogador" aparece no topo quando houver.
+- Prints vencidos (90 dias): miniatura vira "Print apagado após 90 dias"; análise e decisão continuam.
+- Sem acesso, nada disso aparece; endereço direto → Início com "Essa área não está liberada para você" (CA-30).
 
 ---
 
@@ -501,6 +559,11 @@ Para ADMIN/MODERATOR as ações do Líder **não aparecem**; a folha termina com
 | RN13 · CA-15 | BOX e Início › contagem para a virada; trilha esvazia no novo ciclo |
 | RN14 · CA-16, CA-17, CA-18, CA-22, CA-23, CA-25, CA-25b | Admin › listas, folha de ações por cargo, passar a liderança |
 | RN15 · CA-20, CA-21 | Admin › Equipes; equipe na Início e no perfil |
+| RN18 · CA-30, CA-31, CA-32 | Escudo no cabeçalho; Admin › ⋯ do Líder › Dar / tirar acesso à Moderação Servidor |
+| RN19 · CA-33, CA-34 | Moderação › Consulta (busca, Perguntar à IA, edição e histórico) |
+| RN20 · CA-35 a CA-38 | Moderação › Ocorrência (envio, conflito de interesses, resultado em 9 blocos) |
+| RN21 · CA-39, CA-40 | Moderação › Registrar decisão; Casos e casos anteriores |
+| RN22 · CA-41 | Moderação › Casos (print apagado após 90 dias) |
 
 ---
 
@@ -515,10 +578,18 @@ Pendências da `ESPECIFICACAO.md` §5. O design já reserva o espaço; tudo aqui
 | Valor do box | Passo extra na marcação | Marcação em 2 toques sem valor; campo opcional pode entrar na barra de confirmação |
 | Reativação após desativação pelo Líder | Tela Reativar | Botão para todos; variação "A liderança desativou seu perfil" já escrita |
 | Cargo do ex-Líder | Diálogo de passar a liderança | Seletor de cargo com "Admin" como padrão |
+| Provas em ferramenta externa | Ocorrência inteira | Tela desenhada; só usar com casos reais depois da confirmação do servidor oficial |
+| Quem concede o acesso à Moderação | Folha ⋯ do Admin | Opção só para o Líder |
+| Edição da Consulta | Botão "Editar" nas páginas | Visível para todos com acesso |
 
 ---
 
 ## 10. Histórico de revisões
+
+**v4 (17/12/2026) — módulo Moderação Servidor**
+- Novo módulo com acesso específico, fora da barra inferior: escudo no cabeçalho (§3.1), rotas `/moderacao` (§3.3) e tela 4.8 com Consulta, Ocorrência e Casos.
+- Admin ganhou as ações do Líder para dar, mudar e tirar o acesso à Moderação Servidor.
+- Mockup novo no canvas: `Moderacao.dc.html` (resultado da análise de uma ocorrência).
 
 **v3 (28/11/2026) — nome do projeto**
 - O app passa a se chamar **Braets**; a comunidade, **Família Braets** (regras de uso em §1.1).

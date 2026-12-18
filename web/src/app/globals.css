@@ -1,0 +1,125 @@
+@import "tailwindcss";
+
+/* Tokens do DESIGN.md §2 (tema escuro) */
+@theme {
+  --color-noite: #140c2b;
+  --color-uva: #21153f;
+  --color-uva-clara: #2e1f55;
+  --color-borda: #43306e;
+  --color-roxo: #7c3aed;
+  --color-lilas: #b794ff;
+  --color-sol: #ffc83d;
+  --color-tinta: #1a1033;
+  --color-mar: #2cd3c4;
+  --color-mar-tinta: #0e2a33;
+  --color-coral: #ff7a6b;
+  --color-coral-escuro: #c2362c;
+  --color-texto: #f7f2ff;
+  --color-texto-2: #c2b6e2;
+  --color-texto-3: #9e92c4;
+
+  --color-cargo-lider: #ffc83d;
+  --color-cargo-admin: #ff9e6b;
+  --color-cargo-moderador: #5cc8ff;
+  --color-cargo-membro: #b794ff;
+  --color-cargo-espera: #a6a6bd;
+
+  --font-display: var(--font-lilita), "Lilita One", sans-serif;
+  --font-sans: var(--font-figtree), Figtree, system-ui, sans-serif;
+}
+
+html {
+  background: var(--color-noite);
+  color: var(--color-texto);
+  color-scheme: dark;
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-lilas);
+  outline-offset: 2px;
+}
+
+a {
+  color: var(--color-lilas);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Texto em Markdown da Consulta */
+.md {
+  line-height: 1.55;
+  font-size: 15px;
+}
+.md h1,
+.md h2 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 22px;
+  margin: 24px 0 8px;
+  color: var(--color-texto);
+}
+.md h3 {
+  font-weight: 700;
+  font-size: 17px;
+  margin: 18px 0 6px;
+}
+.md p {
+  margin: 8px 0;
+}
+.md ul,
+.md ol {
+  margin: 8px 0;
+  padding-left: 20px;
+}
+.md ul {
+  list-style: disc;
+}
+.md ol {
+  list-style: decimal;
+}
+.md li {
+  margin: 4px 0;
+}
+.md strong {
+  color: var(--color-texto);
+}
+.md em {
+  color: var(--color-texto-2);
+}
+.md table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin: 12px 0;
+  display: block;
+  overflow-x: auto;
+}
+.md th,
+.md td {
+  border-bottom: 1px solid var(--color-uva-clara);
+  padding: 8px 6px;
+  text-align: left;
+  vertical-align: top;
+}
+.md th {
+  color: var(--color-texto-2);
+  font-weight: 700;
+}
+.md img {
+  width: 100%;
+  border-radius: 14px;
+  margin: 8px 0;
+}
+.md mark {
+  background: rgba(255, 200, 61, 0.3);
+  color: var(--color-texto);
+  border-radius: 4px;
+  padding: 0 2px;
+}

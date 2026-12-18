@@ -1,0 +1,44 @@
+"use client";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef } from "react";
+import { supabaseBrowser } from "@/lib/supabase/browser";
+import type { MyProfile } from "@/lib/types";
+
+/**
+ * Mudança de cargo ou de acesso feita pelo Líder vale na hora (CA-17, CA-23, CA-31, CA-32):
+ * confere o perfil a cada 15 s e quando o app volta ao primeiro plano; se mudou, recarrega a tela,
+ * e as checagens do servidor levam a pessoa para onde ela pode ficar.
+ */
+export function ProfileWatcher({ watchKey }: { watchKey: string }) {
+  const router = useRouter();
+  const current = useRef(watchKey);
+  useEffect(() => {
+    current.current = watchKey;
+  }, [watchKey]);
+
+  useEffect(() => {
+    const supabase = supabaseBrowser();
+    let busy = false;
+    const check = async () => {
+      if (busy || document.visibilityState !== "visible") return;
+      busy = true;
+      try {
+        const { data } = await supabase.rpc("my_profile");
+        const p = data as MyProfile | null;
+        if (!p) return router.refresh();
+        const key = [p.role, p.is_active, p.server_mod_access, p.server_mod_tier].join("|");
+        if (key !== current.current) router.refresh();
+      } finally {
+        busy = false;
+      }
+    };
+    const timer = setInterval(check, 15000);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [router]);
+
+  return null;
+}

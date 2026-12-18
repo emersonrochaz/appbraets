@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Moderação Servidor</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&amp;family=Figtree:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#B794FF}a:hover{color:#F7F2FF}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #B794FF;outline-offset:2px}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #140C2B; color: #F7F2FF; font-family: Figtree, sans-serif; display: flex; flex-direction: column; position: relative; overflow: hidden">
+<div style="flex-grow: 1; padding: 24px 16px 12px; display: flex; flex-direction: column; gap: 12px; overflow: hidden">
+
+<header style="display: flex; align-items: center; justify-content: space-between">
+<h1 style="margin: 0; font-family: 'Lilita One', sans-serif; font-weight: 400; font-size: 32px">Moderação</h1>
+<span style="padding: 4px 12px; border-radius: 999px; background: rgba(92,200,255,.16); color: #5CC8FF; font-weight: 700; font-size: 13px">Tier 0</span>
+</header>
+
+<nav aria-label="Seções da moderação" style="display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: #21153F">
+<a href="#" style="flex: 1; height: 40px; border-radius: 999px; color: #C2B6E2; text-decoration: none; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px">Consulta</a>
+<a href="#" aria-current="page" style="flex: 1.1; height: 40px; border-radius: 999px; background: #7C3AED; color: #FFFFFF; text-decoration: none; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px">Ocorrência</a>
+<a href="#" style="flex: 1; height: 40px; border-radius: 999px; color: #C2B6E2; text-decoration: none; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px">Casos</a>
+</nav>
+
+<p style="margin: 0; padding: 8px 12px; border-radius: 12px; background: #2E1F55; font-size: 13px; color: #C2B6E2">Isto não age no Discord. A decisão é sua.</p>
+
+<section aria-label="Resultado da análise" style="background: #21153F; border-radius: 24px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: center; gap: 12px">
+<span role="img" aria-label="Print da ocorrência" style="width: 56px; height: 56px; flex-shrink: 0; border-radius: 12px; background: #2E1F55; border: 1px solid #43306E; display: flex; align-items: center; justify-content: center; color: #9E92C4; font-size: 12px">print</span>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 13px; color: #9E92C4">{{offender}}, {{channel}}</span>
+<span style="align-self: flex-start; padding: 3px 10px; border-radius: 999px; background: {{sevBg}}; color: {{sevColor}}; font-weight: 700; font-size: 13px">Gravidade: {{sevLabel}}</span>
+</div>
+</div>
+
+<div>
+<h2 style="margin: 0 0 4px; font-size: 13px; color: #C2B6E2; font-weight: 700">O que o print mostra</h2>
+<p style="margin: 0; font-size: 15px; line-height: 1.45">{{facts}}</p>
+</div>
+
+<div>
+<h2 style="margin: 0 0 4px; font-size: 13px; color: #C2B6E2; font-weight: 700">Regras envolvidas</h2>
+<p style="margin: 0; font-size: 15px; line-height: 1.45">{{rules}}</p>
+</div>
+
+<div style="padding: 12px; border-radius: 14px; border: 2px solid {{actionBorder}}; display: flex; flex-direction: column; gap: 4px">
+<h2 style="margin: 0; font-size: 13px; color: #C2B6E2; font-weight: 700">O que você pode fazer</h2>
+<strong style="font-family: 'Lilita One', sans-serif; font-weight: 400; font-size: 22px; color: {{actionColor}}">{{action}}</strong>
+<span style="font-size: 14px; color: #C2B6E2; line-height: 1.4">{{actionWhy}}</span>
+</div>
+
+<div>
+<h2 style="margin: 0 0 4px; font-size: 13px; color: #C2B6E2; font-weight: 700">Antes de decidir, confira</h2>
+<ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.45">
+<sc-for list="{{checks}}" as="c" hint-placeholder-count="2"><li>{{c}}</li></sc-for>
+</ul>
+</div>
+
+<div style="display: flex; gap: 8px">
+<button type="button" style="flex: 1; height: 44px; border-radius: 14px; border: 1.5px solid #B794FF; background: transparent; color: #B794FF; font-family: Figtree, sans-serif; font-weight: 700; font-size: 14px">Copiar mensagem</button>
+<button type="button" style="flex: 1; height: 44px; border-radius: 14px; border: 1.5px solid #B794FF; background: transparent; color: #B794FF; font-family: Figtree, sans-serif; font-weight: 700; font-size: 14px">Copiar registro</button>
+</div>
+<span style="font-size: 13px; color: #9E92C4">{{confidence}}</span>
+</section>
+</div>
+
+<footer style="padding: 12px 16px 24px; background: #21153F; display: flex; flex-direction: column; gap: 8px">
+<p style="margin: 0; font-size: 13px; color: #C2B6E2; text-align: center">A decisão é sua. Isto é uma sugestão.</p>
+<button type="button" style="height: 52px; border: 0; border-radius: 16px; background: #7C3AED; color: #FFFFFF; font-family: Figtree, sans-serif; font-weight: 700; font-size: 16px">Registrar decisão</button>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"caso":{"editor":"enum","default":"leve","options":["leve","escalar"]},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+const escalar = (this.props.caso ?? 'leve') === 'escalar';
+if (escalar) {
+return {
+offender: 'PlayerName123', channel: '#general',
+sevLabel: 'Crítica', sevColor: '#FF7A6B', sevBg: 'rgba(255,122,107,.16)',
+facts: 'PlayerName123 diz que vai expor o endereço de outro jogador se ele não sair do clube.',
+rules: '3.2 Ameaçar compartilhar informações privadas. 1.1 Ameaças.',
+action: 'Escalar para Tier 2',
+actionColor: '#FFC83D', actionBorder: '#FFC83D',
+actionWhy: 'Ameaça de doxxing é caso grave: o Tier 0 escala, não decide sozinho.',
+checks: ['Salvar o link da mensagem antes que seja apagada', 'Não responder em público ao jogador'],
+confidence: 'Confiança alta.'
+};
+}
+return {
+offender: 'NightRider', channel: '#trade',
+sevLabel: 'Leve', sevColor: '#2CD3C4', sevBg: 'rgba(44,211,196,.16)',
+facts: 'NightRider mandou a mesma mensagem de venda 6 vezes em 2 minutos.',
+rules: '2.2 Spam e flood. 2.1 Propósito do canal.',
+action: 'Mute de 1 h',
+actionColor: '#F7F2FF', actionBorder: '#7C3AED',
+actionWhy: 'Primeira ocorrência registrada. Dentro do seu limite (até 3 h).',
+checks: ['Ver se já houve advertência antes', 'Apagar as mensagens repetidas'],
+confidence: 'Confiança média: o print não mostra advertência anterior.'
+};
+}
+}
+</script>
+</body>
+</html>

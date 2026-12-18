@@ -1,0 +1,91 @@
+# Braets — aplicativo
+
+App da Família Braets (Sunday City), feito a partir de `../ESPECIFICACAO.md` e `../DESIGN.md`.
+
+- **Next.js 16** (App Router, TypeScript, Tailwind v4), pensado para celular (390 px).
+- **Supabase**: login, banco Postgres com RLS, Storage (fotos e prints) e Realtime (chat, BOX, Mural).
+- **Claude Opus 5.5** (`@anthropic-ai/sdk`) na Moderação Servidor: análise de ocorrência e "Perguntar à IA".
+
+## Módulos
+
+| Rota | Módulo | Quem vê |
+|---|---|---|
+| `/entrar`, `/cadastro`, `/esqueci-senha` | Conta | todos |
+| `/inicio` | 1 · Início (gemas, ciclo do BOX, próximas atividades) | membros |
+| `/mural` | 2 · Mural de eventos | membros (criar: staff) |
+| `/social`, `/social/chat`, `/social/aniversarios`, `/social/eu` | 3 · Social | todos, inclusive Lista de Espera |
+| `/box` | 4 · BOX (mapa ao vivo) | membros |
+| `/admin`, `/admin/equipes` | 5 · Admin | Líder, Admin, Moderador |
+| `/moderacao` | 6 · Moderação Servidor | só quem o Líder liberou |
+
+As permissões ficam no banco (RLS e funções `security definer`), não só nas telas.
+
+## Como colocar no ar
+
+### 1. Supabase
+
+1. Crie um projeto gratuito em [supabase.com](https://supabase.com).
+2. No **SQL Editor**, rode os arquivos de `supabase/migrations/` nesta ordem:
+   1. `0001_schema.sql` (tabelas, regras de acesso, funções, buckets)
+   2. `0002_seed.sql` (presentes e as páginas da Consulta: regras do servidor, da moderação e Atualização 1.15)
+   3. `0003_cron.sql` (virada do ciclo do BOX às 9h e às 21h). Se der erro, ative antes a extensão **pg_cron** em *Database → Extensions*.
+   4. `0004_moderador_sc.sql` (o Moderador SC ganha os poderes de Líder; o acesso dele sai do app).
+3. Em **Authentication → URL Configuration**:
+   - *Site URL*: o endereço do app (ex.: `https://braets.vercel.app`).
+   - *Redirect URLs*: `https://SEU-ENDERECO/auth/callback` e `http://localhost:3000/auth/callback`.
+4. Em **Authentication → Providers → Email**, deixe "Confirm email" desligado (o cadastro já cria a conta confirmada).
+5. Para o e-mail de "Esqueci minha senha" sair do seu domínio, configure um SMTP em *Authentication → SMTP Settings* (o SMTP padrão do Supabase manda poucos e-mails por hora).
+
+### 2. Variáveis
+
+Copie `.env.example` para `.env.local` e preencha com os dados de *Project Settings → API* do Supabase.
+
+`ANTHROPIC_API_KEY` é a chave da API da Anthropic, criada no [Console](https://platform.claude.com). Sem ela o app funciona, mas a análise de ocorrência e o "Perguntar à IA" respondem com falha (o caso fica salvo para decidir sem a IA).
+
+### 3. Rodar no computador
+
+```bash
+npm install
+npm run dev
+```
+
+Abra http://localhost:3000. Sem as variáveis do Supabase o app mostra a tela "Falta ligar o app ao Supabase".
+
+### 4. Líder e Moderador SC
+
+- **Líder** é o cargo de quem lidera a Família Braets (só uma pessoa). Ninguém mexe no perfil do Líder, e só ele passa a liderança.
+- **Moderador SC** é quem modera o servidor oficial do Sunday City. Só ele vê a Moderação Servidor (regras, atualizações, ocorrências e casos). Ele também tem os poderes de Líder na família: aceitar a Lista de Espera, mudar cargos, desativar contas, cuidar de eventos e equipes. O cargo dele continua sendo de membro.
+- **Ninguém dá nem tira o acesso de Moderador SC pelo app** (nem a Líder, nem o próprio Moderador SC). Só o dono do projeto muda isso, direto no banco, com o comando abaixo. No app, ninguém muda o cargo, rebaixa ou desativa um Moderador SC.
+
+Hoje o Otta (`ottabraets`) é o Moderador SC. A Líder é outra pessoa.
+
+Cada pessoa cria a conta pelo app (entra na Lista de Espera). Depois, no SQL Editor:
+
+```sql
+-- Moderador SC (Tier 0 = estágio):
+update public.users
+   set role = ACTIVE_MEMBER, server_mod_access = true, server_mod_tier = TIER_0
+ where username = ottabraets;
+-- Líder da família (o Moderador SC também pode aceitá-la pelo Admin e depois passar o cargo aqui):
+update public.users set role = LEADER where username = usuario_da_lider;
+```
+
+Depois disso, promoções e cargos são feitos pela tela Admin; o acesso de Moderador SC, só pelo comando acima, pelo Líder.
+
+### 5. Vercel
+
+1. Importe o repositório e escolha **Root Directory = `web`**.
+2. Cadastre as mesmas variáveis do `.env.local` (Production e Preview).
+3. O `vercel.json` agenda `/api/cron/limpar-prints` uma vez por dia; a Vercel manda o `CRON_SECRET` sozinha.
+
+## Moderação Servidor e IA
+
+- Modelo `claude-opus-5-5`, esforço `high` na análise e `medium` nas perguntas; saída estruturada (Zod) com as 9 partes da RN20.
+- **Fallback no servidor da API ligado** (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`): se o modelo recusar por um classificador de segurança, a própria API refaz o pedido num modelo adequado. Para desligar, remova `FALLBACK` em `src/lib/moderation/ai.ts`.
+- Mesmo com as instruções, o servidor confere a sugestão contra o limite do tier (Tier 0: mute até 3 h; Tier 1: até 12 h) e troca por "Escalar" se passar.
+- Os prints vão direto do celular para o bucket privado `mod-evidence/{seu-id}/…`, são lidos só por link assinado e apagados depois de 90 dias. O app nunca age no Discord.
+
+## Diferenças em relação à especificação
+
+- **Redefinição de senha** usa o fluxo do Supabase Auth (link por e-mail, uso único, 1 h). Por isso a tabela `password_reset_tokens` não existe; a checagem de nome de usuário + e-mail da RN00.3 continua na tela de nova senha.
+- **Atualização 1.15**: o texto entrou na Consulta, mas as 20 imagens não, porque não estão no repositório. Adicione pelo botão **Editar** da página (as imagens vão para o bucket privado `mod-articles`).
