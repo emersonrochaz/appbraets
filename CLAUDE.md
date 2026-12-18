@@ -28,4 +28,6 @@ App da Família Braets (clã do jogo Sunday City). Responder em **pt-BR**.
 ## Onde paramos (17/12/2026)
 Últimos commits: ajustes de safe area do iPhone (ilha dinâmica, barra de gestos, barra inferior encostando na borda, faixa abaixo da barra com a cor da barra).
 
+Em 18/12: rodapé no iPhone (fundo do html = cor da barra + ViewportFix), loading.tsx nos módulos, getClaims no lugar de getUser, migration 0005 (foto de perfil, Ro Líder, Otta Admin).
+
 Pendências conhecidas: imagens da Atualização 1.15 na Consulta; itens "Em aberto" do `README.md` (moderação do chat, reativação de perfil, cargo do ex-Líder etc.).

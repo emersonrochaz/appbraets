@@ -28,10 +28,12 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  const { data } = await supabase.auth.getUser();
+  // getClaims confere o token no próprio servidor (sem ir ao Supabase a cada toque) e renova a
+  // sessão quando ela vence. Antes era getUser, que fazia uma viagem extra em toda navegação.
+  const { data } = await supabase.auth.getClaims();
   const isPublic = PUBLIC_PATHS.some((p) => path === p || path.startsWith(p + "/"));
 
-  if (!data.user && !isPublic) {
+  if (!data?.claims?.sub && !isPublic) {
     const to = new URL("/entrar", request.url);
     return NextResponse.redirect(to);
   }

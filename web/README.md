@@ -30,6 +30,7 @@ As permissões ficam no banco (RLS e funções `security definer`), não só nas
    2. `0002_seed.sql` (presentes e as páginas da Consulta: regras do servidor, da moderação e Atualização 1.15)
    3. `0003_cron.sql` (virada do ciclo do BOX às 9h e às 21h). Se der erro, ative antes a extensão **pg_cron** em *Database → Extensions*.
    4. `0004_moderador_sc.sql` (o Moderador SC ganha os poderes de Líder; o acesso dele sai do app).
+   5. `0005_lider_e_avatares.sql` (corrige o envio da foto de perfil, põe a Ro Braets como Líder e o Otta como Admin + Moderador SC).
 3. Em **Authentication → URL Configuration**:
    - *Site URL*: o endereço do app (ex.: `https://braets.vercel.app`).
    - *Redirect URLs*: `https://SEU-ENDERECO/auth/callback` e `http://localhost:3000/auth/callback`.

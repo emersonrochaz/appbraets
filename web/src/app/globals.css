@@ -29,19 +29,18 @@
 }
 
 html {
-  background: var(--color-noite);
+  /* O fundo do <html> é o que o iPhone pinta fora da página (embaixo da barra de gestos e,
+     ao abrir o app pela tela de início, na faixa que às vezes sobra abaixo da página). Por
+     isso ele tem sempre a cor da barra de navegação; o <body> é que tem o fundo escuro. */
+  background: var(--color-uva);
   color: var(--color-texto);
   color-scheme: dark;
 }
 
-/* No iPhone, com o app na tela de início, a página termina acima da barra de gestos e o
-   sistema pinta essa faixa com o fundo do <html>. Nas telas com a barra de navegação, o
-   fundo do <html> passa a ser o da barra; o <body> continua com o fundo escuro da página. */
-html:has(nav[aria-label="Navegação principal"]) {
-  background: var(--color-uva);
-}
-
 body {
+  /* Altura da tela inteira (lvh), não da área que o iPhone às vezes calcula errado ao abrir. */
+  min-height: 100vh;
+  min-height: 100lvh;
   font-family: var(--font-sans);
   -webkit-tap-highlight-color: transparent;
 }

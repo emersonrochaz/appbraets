@@ -44,10 +44,10 @@ export function BottomNav({ role, staff }: { role: Role; staff: boolean }) {
   return (
     <nav
       aria-label="Navegação principal"
-      // A barra encosta na borda de baixo em qualquer aparelho. Em alguns iPhones (app na tela
-      // de início) o "bottom: 0" fica acima da borda real; o ::after estende o fundo até lá,
-      // para não aparecer uma faixa vazia embaixo dos ícones.
-      className="fixed inset-x-0 bottom-0 z-40 bg-uva pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-40 after:bg-uva"
+      // A barra encosta na borda de baixo; o espaço da barra de gestos do iPhone entra como
+      // padding. O <html> tem a mesma cor da barra (globals.css) e o ViewportFix corrige a
+      // altura que o iPhone às vezes calcula errado ao abrir o app.
+      className="fixed inset-x-0 bottom-0 z-40 bg-uva pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]"
     >
       <ul className="mx-auto flex h-16 max-w-[480px] items-center justify-around px-2 sm:h-20">
         {items.map((it) => {

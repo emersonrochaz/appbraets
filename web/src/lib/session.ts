@@ -7,8 +7,9 @@ import { isStaffProfile, type MyProfile } from "@/lib/types";
 /** Perfil de quem está logado (ou null). Uma consulta por requisição. */
 export const getProfile = cache(async (): Promise<MyProfile | null> => {
   const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return null;
+  // O proxy já validou a sessão; aqui basta conferir o token localmente (getClaims).
+  const { data: auth } = await supabase.auth.getClaims();
+  if (!auth?.claims?.sub) return null;
   const { data } = await supabase.rpc("my_profile");
   return (data as MyProfile | null) ?? null;
 });

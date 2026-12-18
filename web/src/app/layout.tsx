@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Figtree, Lilita_One } from "next/font/google";
 import { Suspense } from "react";
 import { Splash } from "@/components/splash";
+import { ViewportFix } from "@/components/shell/viewport-fix";
 import "./globals.css";
 
 const lilita = Lilita_One({ variable: "--font-lilita", weight: "400", subsets: ["latin"] });
@@ -23,8 +24,9 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt-BR" className={`${lilita.variable} ${figtree.variable} h-full antialiased`}>
-      <body className="min-h-full bg-noite text-texto">
+    <html lang="pt-BR" className={`${lilita.variable} ${figtree.variable} antialiased`}>
+      <body className="bg-noite text-texto">
+        <ViewportFix />
         {/* Com Cache Components, tudo que depende do usuário fica dentro de um Suspense. */}
         <Suspense fallback={<Splash />}>{children}</Suspense>
       </body>
