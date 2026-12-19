@@ -5,7 +5,7 @@ import { errorMessage, useToast } from "@/components/overlay";
 import { StickerView } from "@/components/sticker-view";
 import { Button, Notice, Spinner } from "@/components/ui";
 import { ACCEPT, decodeAudio, extFor, formatBytes, formatDuration, imageSize, normalizeMime, signedUrl, uploadWithProgress } from "@/lib/chat-media";
-import { exportSegment, playSegment, recordClip } from "@/lib/sticker-audio";
+import { captureVideoAudio, exportSegment, hasSound, playSegment, recordClip } from "@/lib/sticker-audio";
 import { DEFAULT_EDITS, exportImage, recordVideoSticker, renderSticker, type Edits } from "@/lib/sticker-render";
 import { CATEGORY_LABEL, type ChatLimits, type StickerCategory, type StickerPack } from "@/lib/stickers";
 import { supabaseBrowser } from "@/lib/supabase/browser";
@@ -219,15 +219,43 @@ export function StickerEditor({
     }
   };
 
-  const audioFromVideo = async () => {
-    if (!src || src.kind !== "video") return;
-    try {
-      const buf = await decodeAudio(src.file);
-      const start = Math.min(trim.start, Math.max(0, buf.duration - 0.5));
-      setAudio({ buffer: buf, label: "Áudio do vídeo", start, end: Math.min(buf.duration, start + trim.length), volume: 1 });
-    } catch {
-      toast("Não deu para tirar o áudio deste vídeo (talvez ele não tenha som).", "erro");
+  // Som do vídeo: no Android/PC dá para ler direto do arquivo (tentado assim que o vídeo é
+  // escolhido). No iPhone isso falha com .MOV/MP4; aí o trecho toca escondido e o som é gravado.
+  const [videoAudio, setVideoAudio] = useState<{ url: string; buf: AudioBuffer | null } | null>(null);
+  const [extracting, setExtracting] = useState<number | null>(null);
+  useEffect(() => {
+    if (!src || src.kind !== "video" || src.file.size > 60 * 1024 * 1024) return;
+    let alive = true;
+    decodeAudio(src.file).then(
+      (b) => alive && setVideoAudio({ url: src.url, buf: hasSound(b) ? b : null }),
+      () => alive && setVideoAudio({ url: src.url, buf: null }),
+    );
+    return () => {
+      alive = false;
+    };
+  }, [src]);
+
+  const audioFromVideo = () => {
+    if (!src || src.kind !== "video" || extracting !== null) return;
+    const pre = videoAudio?.url === src.url ? videoAudio.buf : null;
+    if (pre) {
+      const start = Math.min(trim.start, Math.max(0, pre.duration - 0.5));
+      setAudio({ buffer: pre, label: "Áudio do vídeo", start, end: Math.min(pre.duration, start + trim.length), volume: 1 });
+      return;
     }
+    // Precisa começar aqui, direto no toque (sem esperar nada antes).
+    let job: Promise<AudioBuffer>;
+    try {
+      job = captureVideoAudio(src.url, trim.start, trim.length, (p) => setExtracting(p));
+    } catch (e) {
+      toast((e as Error).message, "erro");
+      return;
+    }
+    setExtracting(0);
+    job
+      .then((buf) => setAudio({ buffer: buf, label: "Áudio do vídeo", start: 0, end: Math.min(buf.duration, maxSecs), volume: 1 }))
+      .catch((e: Error) => toast(e.message || "Não deu para tirar o som deste vídeo.", "erro"))
+      .finally(() => setExtracting(null));
   };
 
   const preview = () => {
@@ -576,11 +604,12 @@ export function StickerEditor({
                     </button>
                     <button
                       type="button"
-                      disabled={src.kind !== "video"}
-                      onClick={() => void audioFromVideo()}
+                      disabled={src.kind !== "video" || extracting !== null}
+                      onClick={audioFromVideo}
                       className="flex flex-col items-center gap-1 rounded-xl bg-uva-clara py-3 text-xs disabled:opacity-40"
                     >
-                      <span className="text-xl">🎬</span>Do vídeo
+                      <span className="text-xl">🎬</span>
+                      {extracting !== null ? `Tirando o som… ${Math.round(extracting * 100)}%` : "Do vídeo"}
                     </button>
                   </div>
                 )}
