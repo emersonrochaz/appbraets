@@ -167,7 +167,7 @@ export function PillTabs({ items, label }: { items: { href: string; label: strin
           aria-current={it.active ? "page" : undefined}
           className={cx(
             "flex h-10 flex-1 items-center justify-center rounded-full px-2 text-sm font-bold no-underline",
-            it.active ? "bg-roxo text-white" : "text-texto-2",
+            it.active ? "bg-roxo text-white!" : "text-texto-2!",
           )}
         >
           {it.label}

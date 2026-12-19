@@ -66,7 +66,7 @@ export function BottomNav({ role, staff }: { role: Role; staff: boolean }) {
                 href={it.href}
                 aria-current={active ? "page" : undefined}
                 {...(it.events ? events.bind : {})}
-                className={`flex flex-col items-center gap-1 text-xs no-underline ${active ? "font-bold text-texto" : "text-texto-2"} ${it.events ? "select-none [-webkit-touch-callout:none]" : ""}`}
+                className={`flex flex-col items-center gap-1 text-xs no-underline ${active ? "font-bold text-texto!" : "text-texto-2!"} ${it.events ? "select-none [-webkit-touch-callout:none]" : ""}`}
               >
                 <span className={`relative flex h-8 w-14 items-center justify-center rounded-full ${active ? "bg-roxo text-white" : ""}`}>
                   {it.icon}
