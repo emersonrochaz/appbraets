@@ -207,16 +207,19 @@ export async function FeedStripSection() {
         <ul className="-mx-4 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
           {posts.map((p) => (
             <li key={p.id} className="w-36 shrink-0 snap-start">
-              <Link href={`/social/post/${p.id}`} className="flex flex-col gap-1.5 text-texto! no-underline">
+              <Link href={p.kind === "REEL" ? `/social/reels?id=${p.id}` : `/social/post/${p.id}`} className="flex flex-col gap-1.5 text-texto! no-underline">
                 <span className="relative block aspect-[4/5] overflow-hidden rounded-2xl bg-uva">
-                  {p.media[0]?.url ? (
+                  {p.media[0]?.thumb ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={p.media[0].url} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
+                    <img src={p.media[0].thumb} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
                   ) : (
                     <span className="line-clamp-6 block p-3 text-sm text-texto-2">{p.caption}</span>
                   )}
                   {p.media.length > 1 ? (
                     <span className="absolute right-1.5 top-1.5 rounded-full bg-noite/70 px-1.5 text-[11px] font-bold">1/{p.media.length}</span>
+                  ) : null}
+                  {p.kind === "REEL" ? (
+                    <span className="absolute right-1.5 top-1.5 rounded-full bg-noite/70 px-1.5 text-[11px] font-bold">🎬 Reel</span>
                   ) : null}
                   <span className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-gradient-to-t from-noite/90 to-transparent px-2 pb-1.5 pt-5 text-[11px]">
                     <span>♥ {p.likes}</span>

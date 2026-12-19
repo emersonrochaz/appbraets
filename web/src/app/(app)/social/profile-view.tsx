@@ -27,10 +27,10 @@ import {
 import { VisitTracker, WriteTestimonial } from "./social-client";
 import { GiftArt, RarityTag } from "@/components/gift-art";
 
-export type ProfileTab = "publicacoes" | "presentes" | "depoimentos";
+export type ProfileTab = "publicacoes" | "reels" | "marcacoes" | "presentes" | "depoimentos";
 
 export const parseTab = (v: string | string[] | undefined): ProfileTab =>
-  v === "presentes" || v === "depoimentos" ? v : "publicacoes";
+  v === "presentes" || v === "depoimentos" || v === "reels" || v === "marcacoes" ? v : "publicacoes";
 
 type GiftRow = {
   id: string;
@@ -46,7 +46,7 @@ type GiftRow = {
 };
 type TestimonialRow = { id: string; content: string; created_at: string; status: "PENDING" | "APPROVED"; author: PublicUser | null };
 
-/** Meu Perfil 2.0: cabeçalho com status, bio e contadores; abas Publicações, Presentes e Depoimentos. */
+/** Meu Perfil 2.0: cabeçalho com status, bio e contadores; abas Publicações, Reels, Marcações, Presentes e Depoimentos. */
 export async function ProfileView({ username, tab: askedTab }: { username: string | null; tab: ProfileTab }) {
   let tab = askedTab;
   const me = await requireProfile();
@@ -78,14 +78,23 @@ export async function ProfileView({ username, tab: askedTab }: { username: strin
           .eq("target_id", p.id)
           .order("created_at", { ascending: false })
       : Promise.resolve({ data: null }),
-    tab === "publicacoes" && !limited ? supabase.rpc("profile_posts", { p_user: p.id, p_limit: 30 }) : Promise.resolve({ data: null }),
+    limited
+      ? Promise.resolve({ data: null })
+      : tab === "publicacoes"
+        ? supabase.rpc("profile_posts", { p_user: p.id, p_limit: 30 })
+        : tab === "reels"
+          ? supabase.rpc("profile_reels", { p_user: p.id, p_limit: 30 })
+          : tab === "marcacoes"
+            ? supabase.rpc("profile_tagged", { p_user: p.id, p_limit: 30 })
+            : Promise.resolve({ data: null }),
     limited ? Promise.resolve({ data: [] }) : supabase.rpc("user_highlights", { p_user: p.id }),
     supabase.rpc("league_badges", { p_user: p.id }),
   ]);
   const hl = (hlRows ?? []) as Highlight[];
   const covers = await storyUrls(supabase, hl.map((h) => h.cover_path));
   const highlights = hl.map((h) => ({ ...h, cover_url: h.cover_path ? covers.get(h.cover_path) : undefined }));
-  const posts = tab === "publicacoes" ? await withMediaUrls(supabase, (postRows ?? []) as Post[], true) : [];
+  const gridTab = tab === "publicacoes" || tab === "reels" || tab === "marcacoes" ? tab : null;
+  const posts = gridTab ? await withMediaUrls(supabase, (postRows ?? []) as Post[], true) : [];
 
   const allTestimonials = (testimonials ?? []) as unknown as TestimonialRow[];
   const pending = allTestimonials.filter((t) => t.status === "PENDING");
@@ -94,6 +103,8 @@ export async function ProfileView({ username, tab: askedTab }: { username: strin
 
   const tabs: { id: ProfileTab; label: string }[] = [
     { id: "publicacoes", label: "Publicações" },
+    { id: "reels", label: "Reels" },
+    { id: "marcacoes", label: "Marcações" },
     { id: "presentes", label: "Presentes" },
     { id: "depoimentos", label: isMe && p.pending_testimonials ? `Depoimentos · ${p.pending_testimonials}` : "Depoimentos" },
   ];
@@ -207,14 +218,14 @@ export async function ProfileView({ username, tab: askedTab }: { username: strin
       {!limited ? <HighlightsRow highlights={highlights} isMe={isMe} /> : null}
 
       {!limited ? (
-      <nav aria-label="Conteúdo do perfil" className="flex border-b border-uva-clara">
+      <nav aria-label="Conteúdo do perfil" className="-mx-4 flex overflow-x-auto border-b border-uva-clara px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {tabs.map((t) => (
           <Link
             key={t.id}
             href={t.id === "publicacoes" ? base : `${base}?aba=${t.id}`}
             scroll={false}
             aria-current={tab === t.id ? "page" : undefined}
-            className={`flex-1 border-b-2 pb-2.5 text-center text-sm font-bold no-underline ${
+            className={`flex-1 shrink-0 whitespace-nowrap border-b-2 px-2.5 pb-2.5 text-center text-sm font-bold no-underline ${
               tab === t.id ? "border-lilas text-texto" : "border-transparent text-texto-3"
             }`}
           >
@@ -224,7 +235,7 @@ export async function ProfileView({ username, tab: askedTab }: { username: strin
       </nav>
       ) : null}
 
-      {tab === "publicacoes" && !limited ? <PostGrid key={p.id} initial={posts} userId={p.id} isMe={isMe} /> : null}
+      {gridTab && !limited ? <PostGrid key={`${p.id}:${gridTab}`} initial={posts} userId={p.id} username={p.username} isMe={isMe} tab={gridTab} /> : null}
       {isMe ? <NewPostFab /> : null}
 
       {tab === "presentes" ? (

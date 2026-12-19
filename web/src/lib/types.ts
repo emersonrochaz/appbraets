@@ -119,6 +119,11 @@ export type Story = {
   expires_at: string;
   seen: boolean;
   views: number | null;
+  music?: Music | null;
+  /** Minha reação a este story (emoji). */
+  my_reaction?: string | null;
+  /** Total de reações (só para o dono). */
+  reactions?: number | null;
   url?: string;
 };
 
@@ -271,9 +276,42 @@ export type Post = {
   edited_at: string | null;
   pinned: boolean;
   author: PublicUser;
-  media: { path: string; width: number | null; height: number | null; url?: string }[];
+  media: PostMedia[];
   likes: number;
   liked: boolean;
   comments: number;
   tags: { username: string; nickname: string }[];
+  /** REEL = um vídeo em pé (0025). Antes da 0025 o banco não manda: vale POST. */
+  kind?: "POST" | "REEL";
+  music?: Music | null;
+  /** Reel com música: o som original do vídeo fica mudo. */
+  video_muted?: boolean;
+  /** Eu estou marcado nesta publicação (posso tirar a marcação). */
+  tagged_me?: boolean;
+};
+
+export type PostMedia = {
+  path: string;
+  width: number | null;
+  height: number | null;
+  type?: "IMAGE" | "VIDEO";
+  /** Capa do vídeo (bucket posts). */
+  poster?: string | null;
+  duration?: number | null;
+  /** Link assinado do arquivo (foto ou vídeo). */
+  url?: string;
+  /** Imagem para miniaturas: a foto, ou a capa do vídeo. */
+  thumb?: string;
+};
+
+/** Trecho de música (prévia oficial de 30 s do catálogo do iTunes). */
+export type Music = {
+  track_id: string;
+  title: string;
+  artist?: string;
+  cover?: string;
+  preview: string;
+  url?: string;
+  /** Segundo da prévia onde o trecho começa. */
+  start?: number;
 };

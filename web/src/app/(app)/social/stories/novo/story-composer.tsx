@@ -3,15 +3,19 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { errorMessage, useToast } from "@/components/overlay";
 import { Button, Field, inputClass, Notice } from "@/components/ui";
+import { MusicPicker, MusicTag } from "@/components/music";
 import { compressImageWithSize } from "@/lib/image";
+import { STORY_MUSIC_SECONDS } from "@/lib/music";
 import { supabaseBrowser } from "@/lib/supabase/browser";
+import type { Music } from "@/lib/types";
 
-/** Story: uma foto que some em 24 horas. Quem viu, só o autor sabe. */
+/** Story: uma foto (com música, se quiser) que some em 24 horas. Quem viu, só o autor sabe. */
 export function StoryComposer({ meId }: { meId: string }) {
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [caption, setCaption] = useState("");
   const [friendsOnly, setFriendsOnly] = useState(false);
+  const [music, setMusic] = useState<Music | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -50,6 +54,7 @@ export function StoryComposer({ meId }: { meId: string }) {
         p_height: height,
         p_caption: caption,
         p_visibility: friendsOnly ? "FRIENDS" : "ALL",
+        ...(music ? { p_music: music } : {}),
       });
       if (e2) throw e2;
       toast("Story publicado! Some em 24 horas.");
@@ -74,7 +79,13 @@ export function StoryComposer({ meId }: { meId: string }) {
         {preview ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={preview} alt="Prévia do story" className="absolute inset-0 size-full object-cover" />
-        ) : (
+        ) : null}
+        {preview && music ? (
+          <span className="absolute inset-x-3 top-3 flex justify-center">
+            <MusicTag music={music} />
+          </span>
+        ) : null}
+        {preview ? null : (
           <>
             <span className="text-4xl" aria-hidden>📸</span>
             <span className="font-bold">Escolher foto</span>
@@ -90,6 +101,8 @@ export function StoryComposer({ meId }: { meId: string }) {
       <Field label={`Texto (${caption.length}/200)`}>
         <input value={caption} maxLength={200} onChange={(e) => setCaption(e.target.value)} placeholder="Opcional" className={inputClass} />
       </Field>
+
+      <MusicPicker value={music} onChange={setMusic} seconds={STORY_MUSIC_SECONDS} disabled={busy} />
 
       <label className="flex min-h-12 items-center justify-between gap-3 rounded-xl bg-uva px-3">
         <span>Só para amigos</span>

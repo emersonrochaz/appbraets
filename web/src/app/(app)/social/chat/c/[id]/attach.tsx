@@ -12,7 +12,7 @@ export type Upload = { blob: Blob; mime: string; ext: string; expect: UploadFami
 
 /** Um envio de arquivo: o que sobe, o que vai na mensagem e os links locais para a prévia. */
 export type Job = {
-  kind: Exclude<MessageKind, "TEXT" | "STICKER" | "POLL" | "SYSTEM">;
+  kind: Exclude<MessageKind, "TEXT" | "STICKER" | "POLL" | "SYSTEM" | "GIFT" | "STORY_REPLY">;
   uploads: Upload[];
   /** Arquivos que já estão no servidor (reenviar GIF). */
   existing?: string[];

@@ -148,7 +148,7 @@ export function Composer({ meId }: { meId: string }) {
   );
 }
 
-function TagPicker({ meId, value, onChange }: { meId: string; value: PublicUser[]; onChange: (v: PublicUser[]) => void }) {
+export function TagPicker({ meId, value, onChange }: { meId: string; value: PublicUser[]; onChange: (v: PublicUser[]) => void }) {
   const [q, setQ] = useState("");
   const [results, setResults] = useState<PublicUser[]>([]);
   useEffect(() => {

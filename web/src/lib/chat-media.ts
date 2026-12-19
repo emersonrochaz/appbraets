@@ -3,7 +3,7 @@ import { useEffect, useState, type RefObject } from "react";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/env";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 
-export type Bucket = "chat" | "stickers";
+export type Bucket = "chat" | "stickers" | "stories" | "posts" | "reels";
 
 /** Tipos aceitos em cada botão do anexo (o servidor confere de novo pelos primeiros bytes). */
 export const ACCEPT = {

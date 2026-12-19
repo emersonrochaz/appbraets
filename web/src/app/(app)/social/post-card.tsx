@@ -7,7 +7,9 @@ import { Avatar, Button, Field, textareaClass } from "@/components/ui";
 import { timeAgo } from "@/lib/format";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { VISIBILITY_LABEL, type Post } from "@/lib/types";
+import { filesByBucket } from "@/lib/post-files";
 import { ReportButton } from "./profile-client";
+import { ReelInline } from "./reels/reel-video";
 
 /** Uma publicação no feed ou na página dela (RF-06). */
 export function PostCard({ post, meId, full = false }: { post: Post; meId: string; full?: boolean }) {
@@ -62,7 +64,7 @@ export function PostCard({ post, meId, full = false }: { post: Post; meId: strin
         <PostMenu post={post} isMine={isMine} />
       </header>
 
-      <Carousel post={post} />
+      {post.kind === "REEL" ? <ReelInline post={post} /> : <Carousel post={post} />}
 
       <div className="flex items-center gap-1 px-2">
         <button type="button" onClick={toggleLike} aria-pressed={liked} aria-label={liked ? "Descurtir" : "Curtir"} className="flex size-11 items-center justify-center">
@@ -184,7 +186,16 @@ function PostMenu({ post, isMine }: { post: Post; isMine: boolean }) {
     return (
       <>
         <MoreButton label="Mais opções" onClick={() => setMenu(true)} />
-        <Sheet open={menu} onClose={() => setMenu(false)} title="Publicação">
+        <Sheet open={menu} onClose={() => setMenu(false)} title={post.kind === "REEL" ? "Reel" : "Publicação"}>
+          {post.tagged_me ? (
+            <Button
+              variant="fantasma"
+              loading={loading}
+              onClick={() => run(() => Promise.resolve(supabaseBrowser().rpc("remove_my_tag", { p_post: post.id })), "Você saiu desta publicação")}
+            >
+              Remover minha marcação
+            </Button>
+          ) : null}
           <ReportButton type="POST" targetId={post.id} label="Denunciar publicação" className="h-[52px] rounded-2xl bg-uva-clara font-bold text-coral" />
         </Sheet>
       </>
@@ -229,7 +240,9 @@ function PostMenu({ post, isMine }: { post: Post; isMine: boolean }) {
         onConfirm={async () => {
           setLoading(true);
           const { data, error } = await supabase.rpc("delete_post", { p_post: post.id });
-          if (!error && Array.isArray(data) && data.length) await supabase.storage.from("posts").remove(data as string[]);
+          if (!error && Array.isArray(data) && data.length) {
+            for (const [bucket, paths] of filesByBucket(data as string[])) await supabase.storage.from(bucket).remove(paths);
+          }
           setLoading(false);
           if (error) return toast(errorMessage(error), "erro");
           setDialog(null);

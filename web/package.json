@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test src/lib/blackjack/engine.test.ts"
+    "test": "node --test src/lib/blackjack/engine.test.ts src/lib/music.test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.22.0",

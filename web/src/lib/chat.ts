@@ -2,7 +2,7 @@ import type { Role, ShownAvailability } from "@/lib/types";
 
 export type ChatUser = { id: string; username: string; nickname: string; avatar_url: string | null; role: Role };
 
-export type MessageKind = "TEXT" | "IMAGE" | "VIDEO" | "FILE" | "VOICE" | "GIF" | "STICKER" | "POLL" | "GIFT" | "SYSTEM";
+export type MessageKind = "TEXT" | "IMAGE" | "VIDEO" | "FILE" | "VOICE" | "GIF" | "STICKER" | "POLL" | "GIFT" | "STORY_REPLY" | "SYSTEM";
 
 export type Reaction = { emoji: string; count: number; mine: boolean; users: string[] };
 

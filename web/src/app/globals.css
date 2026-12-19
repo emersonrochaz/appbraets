@@ -251,3 +251,23 @@ body {
     opacity: 0.4;
   }
 }
+
+/* Reação a um story: o emoji sobe e some (Bræts Social, 0025). */
+.story-burst {
+  animation: story-burst 0.9s ease-out forwards;
+}
+@keyframes story-burst {
+  from {
+    transform: translate(-50%, 20px) scale(0.5);
+    opacity: 1;
+  }
+  to {
+    transform: translate(-50%, -160px) scale(1.4);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .story-burst {
+    animation-duration: 0.01s;
+  }
+}

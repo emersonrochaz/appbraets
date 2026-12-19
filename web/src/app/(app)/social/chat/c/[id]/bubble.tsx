@@ -7,6 +7,7 @@ import { ROLE_COLOR, ROLE_LABEL } from "@/lib/types";
 import { MediaBody, ReplyThumb, StickerBody } from "./media";
 import { PollBody } from "./polls";
 import { GiftBody } from "./gift-card";
+import { StoryReplyBody } from "./story-reply";
 
 const LONG_PRESS = 450;
 const SWIPE = 64;
@@ -282,6 +283,8 @@ export const Bubble = memo(function Bubble({ m, mine, group, firstOfRun, lastOfR
             </>
           ) : m.kind === "GIFT" ? (
             <GiftBody m={m} mine={mine} />
+          ) : m.kind === "STORY_REPLY" ? (
+            <StoryReplyBody m={m} mine={mine} />
           ) : m.kind === "POLL" && onPollVote && onPollClose ? (
             <PollBody m={m} mine={mine} canClose={mine || !!isAdmin} onVote={onPollVote} onClose={onPollClose} />
           ) : sticker ? (
@@ -346,6 +349,7 @@ export function quoteText(q: { kind: ChatMessage["kind"]; content: string | null
   if (q.content) return q.content;
   const meta = q.metadata as { label?: string; name?: string } | null | undefined;
   if (q.kind === "GIFT" && meta?.name) return `🎁 Presente · ${meta.name}`;
+  if (q.kind === "STORY_REPLY") return q.content ? `Story · ${q.content}` : "Resposta a um story";
   const label = q.kind === "STICKER" ? meta?.label : null;
   return label ? `Figurinha · ${label}` : previewKind(q.kind);
 }
@@ -362,6 +366,7 @@ export function previewKind(kind: ChatMessage["kind"]) {
       STICKER: "Figurinha",
       POLL: "📊 Enquete",
       GIFT: "🎁 Presente",
+      STORY_REPLY: "Resposta a um story",
       SYSTEM: "",
     } as const
   )[kind];

@@ -1,13 +1,25 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { MusicTag, useMusicPlayer } from "@/components/music";
 import { Avatar } from "@/components/ui";
 import { timeAgo } from "@/lib/format";
-import type { Role } from "@/lib/types";
+import { STORY_MUSIC_SECONDS } from "@/lib/music";
+import type { Music, Role } from "@/lib/types";
 
-export type PlayerItem = { id: string; url?: string; caption: string | null; created_at: string };
+export type PlayerItem = { id: string; url?: string; caption: string | null; created_at: string; music?: Music | null };
 
 const DURATION = 5000;
+const MUSIC_DURATION = STORY_MUSIC_SECONDS * 1000;
+const MUTE_KEY = "braets.stories.mudo";
+const noSubscribe = () => () => {};
+const readMute = () => {
+  try {
+    return localStorage.getItem(MUTE_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
 
 /**
  * Tela cheia dos stories e destaques: barrinhas de progresso, toque à esquerda/direita para
@@ -46,6 +58,23 @@ export function StoryPlayer({
   const cur = Math.max(0, Math.min(index, items.length - 1));
   const item = items[cur];
   const paused = pausedFromOutside || holding || !loaded;
+  const duration = item?.music ? MUSIC_DURATION : DURATION;
+
+  // Música do story: toca o trecho escolhido enquanto a foto está na tela. "Mudo" fica guardado no aparelho.
+  const storedMute = useSyncExternalStore(noSubscribe, readMute, () => false);
+  const [muteChoice, setMuteChoice] = useState<boolean | null>(null);
+  const muted = muteChoice ?? storedMute;
+  const { blocked, unlock } = useMusicPlayer(item?.music, { playing: !paused, muted, seconds: STORY_MUSIC_SECONDS });
+  const toggleMute = () => {
+    const next = !muted;
+    setMuteChoice(next);
+    try {
+      localStorage.setItem(MUTE_KEY, next ? "1" : "0");
+    } catch {
+      // Navegação privada: só não guarda.
+    }
+    if (!next) unlock();
+  };
 
   const go = useCallback(
     (delta: number) => {
@@ -79,7 +108,7 @@ export function StoryPlayer({
     let last = performance.now();
     let raf = 0;
     const tick = (now: number) => {
-      progressRef.current = Math.min(1, progressRef.current + (now - last) / DURATION);
+      progressRef.current = Math.min(1, progressRef.current + (now - last) / duration);
       last = now;
       setProgress(progressRef.current);
       if (progressRef.current >= 1) return goRef.current(1);
@@ -87,7 +116,7 @@ export function StoryPlayer({
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [paused, item]);
+  }, [paused, item, duration]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -121,7 +150,18 @@ export function StoryPlayer({
             <span className="truncate font-bold">{title ?? owner.nickname}</span>
           </Link>
           <span className="shrink-0 text-sm text-white/70">{timeAgo(item.created_at)}</span>
-          <button type="button" onClick={onClose} aria-label="Fechar" className="ml-auto flex size-11 items-center justify-center text-2xl">
+          {item.music ? (
+            <button
+              type="button"
+              onClick={toggleMute}
+              aria-label={muted ? "Ligar o som" : "Tirar o som"}
+              aria-pressed={muted}
+              className="ml-auto flex size-11 items-center justify-center text-xl"
+            >
+              {muted ? "🔇" : "🔊"}
+            </button>
+          ) : null}
+          <button type="button" onClick={onClose} aria-label="Fechar" className={`${item.music ? "" : "ml-auto "}flex size-11 items-center justify-center text-2xl`}>
             ✕
           </button>
         </header>
@@ -154,6 +194,11 @@ export function StoryPlayer({
             <p className="px-6 text-center text-white/70">Não deu para carregar esta foto.</p>
           )}
           {!loaded && item.url ? <span className="absolute text-white/60">Carregando…</span> : null}
+          {item.music ? (
+            <span className="pointer-events-none absolute inset-x-4 top-3 z-[1] flex justify-center">
+              <MusicTag music={item.music} />
+            </span>
+          ) : null}
           {item.caption ? (
             <p className="absolute inset-x-4 bottom-6 whitespace-pre-line break-words rounded-2xl bg-black/55 px-3 py-2 text-center">
               {item.caption}
@@ -161,6 +206,15 @@ export function StoryPlayer({
           ) : null}
           <button type="button" aria-label="Anterior" onClick={() => go(-1)} className="absolute inset-y-0 left-0 w-1/3" />
           <button type="button" aria-label="Próxima" onClick={() => go(1)} className="absolute inset-y-0 right-0 w-2/3" />
+          {item.music && blocked && !muted ? (
+            <button
+              type="button"
+              onClick={unlock}
+              className="absolute left-1/2 top-16 z-[2] -translate-x-1/2 rounded-full bg-black/70 px-4 py-2 text-sm font-bold"
+            >
+              🔊 Toque para ouvir a música
+            </button>
+          ) : null}
         </div>
 
         {footer ? <div className="flex items-center gap-2 px-3 py-3">{footer(item, cur)}</div> : null}

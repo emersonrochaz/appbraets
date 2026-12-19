@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Confirm, errorMessage, Sheet, useToast } from "@/components/overlay";
 import { Avatar, Button, Field, inputClass, RoleBadge, Spinner } from "@/components/ui";
+import { STORY_REACTIONS } from "@/lib/music";
 import { dateTime } from "@/lib/format";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { HIGHLIGHT_SUGGESTIONS, type Highlight, type Role, type Story } from "@/lib/types";
@@ -18,7 +19,7 @@ export function storiesHref(username: string, next: string[], prev: string[], fr
 }
 
 type Owner = { username: string; nickname: string; avatar_url: string | null; role: Role };
-type Viewer = { id: string; username: string; nickname: string; avatar_url: string | null; role: Role; viewed_at: string };
+type Viewer = { id: string; username: string; nickname: string; avatar_url: string | null; role: Role; viewed_at: string; reaction?: string | null };
 
 export function StoriesViewer({
   stories,
@@ -43,6 +44,11 @@ export function StoriesViewer({
   const [list, setList] = useState(stories);
   const [sheet, setSheet] = useState<"viewers" | "highlight" | "delete" | null>(null);
   const [current, setCurrent] = useState<Story | null>(null);
+  const [typing, setTyping] = useState(false);
+  // Minhas reações (emoji) por story, para marcar o escolhido sem recarregar.
+  const [reacted, setReacted] = useState<Record<string, string | null>>(() =>
+    Object.fromEntries(stories.map((s) => [s.id, s.my_reaction ?? null])),
+  );
 
   const close = useCallback(() => {
     if (window.history.length > 1) router.back();
@@ -111,7 +117,7 @@ export function StoriesViewer({
         items={list}
         startAt={startAt}
         owner={owner}
-        paused={sheet !== null}
+        paused={sheet !== null || typing}
         onShow={onShow}
         onEnd={goNext}
         onStart={prev.length ? goPrev : undefined}
@@ -124,6 +130,7 @@ export function StoriesViewer({
                   <>
                     <button type="button" onClick={() => open("viewers", s)} className="flex min-h-11 items-center gap-1.5 rounded-full bg-white/15 px-4 font-bold">
                       👁 {s.views ?? 0}
+                      {s.reactions ? <span className="font-normal">· ❤️ {s.reactions}</span> : null}
                     </button>
                     <button type="button" onClick={() => open("highlight", s)} className="ml-auto min-h-11 rounded-full bg-white/15 px-4 font-bold">
                       ⭐ Destacar
@@ -134,7 +141,16 @@ export function StoriesViewer({
                   </>
                 );
               }
-            : undefined
+            : (item) => (
+                <StoryReplyBar
+                  key={item.id}
+                  storyId={item.id}
+                  ownerName={owner.nickname}
+                  reaction={reacted[item.id] ?? null}
+                  onReacted={(emoji) => setReacted((r) => ({ ...r, [item.id]: emoji }))}
+                  onTyping={setTyping}
+                />
+              )
         }
       />
 
@@ -164,6 +180,104 @@ export function StoriesViewer({
   );
 }
 
+/**
+ * Reagir e responder a um story de outra pessoa: emojis rápidos e um campo de resposta.
+ * Tudo chega como mensagem na conversa particular com o dono (com a miniatura do story).
+ */
+function StoryReplyBar({
+  storyId,
+  ownerName,
+  reaction,
+  onReacted,
+  onTyping,
+}: {
+  storyId: string;
+  ownerName: string;
+  reaction: string | null;
+  onReacted: (emoji: string) => void;
+  onTyping: (on: boolean) => void;
+}) {
+  const [text, setText] = useState("");
+  const [sending, setSending] = useState(false);
+  const [burst, setBurst] = useState<{ emoji: string; key: number } | null>(null);
+  const toast = useToast();
+
+  const send = async (emoji: string | null) => {
+    const body = emoji ? null : text.trim();
+    if (!emoji && !body) return;
+    setSending(true);
+    if (emoji) {
+      onReacted(emoji);
+      setBurst((b) => ({ emoji, key: (b?.key ?? 0) + 1 }));
+    }
+    const { data, error } = await supabaseBrowser().rpc("react_story", {
+      p_story: storyId,
+      p_emoji: emoji,
+      p_text: body,
+      p_client_id: crypto.randomUUID(),
+    });
+    setSending(false);
+    if (error) return toast(errorMessage(error), "erro");
+    if (!emoji) {
+      setText("");
+      onTyping(false);
+      (document.activeElement as HTMLElement | null)?.blur();
+      toast(`Resposta enviada para ${ownerName}`);
+    } else if (!data) {
+      toast(`${ownerName} vai ver a sua reação na lista de quem viu.`);
+    }
+  };
+
+  return (
+    <div className="relative flex w-full flex-col gap-2">
+      {burst ? (
+        <span key={burst.key} aria-hidden className="story-burst pointer-events-none absolute bottom-full left-1/2 text-6xl">
+          {burst.emoji}
+        </span>
+      ) : null}
+      <div className="flex justify-between" role="group" aria-label="Reagir ao story">
+        {STORY_REACTIONS.map((e) => (
+          <button
+            key={e}
+            type="button"
+            disabled={sending}
+            onClick={() => send(e)}
+            aria-label={`Reagir com ${e}`}
+            aria-pressed={reaction === e}
+            className={`flex size-11 items-center justify-center rounded-full text-2xl transition-transform active:scale-125 ${reaction === e ? "bg-white/25" : ""}`}
+          >
+            {e}
+          </button>
+        ))}
+      </div>
+      <form
+        className="flex items-center gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void send(null);
+        }}
+      >
+        <input
+          value={text}
+          maxLength={1000}
+          onChange={(e) => setText(e.target.value)}
+          onFocus={() => onTyping(true)}
+          onBlur={() => !text.trim() && onTyping(false)}
+          placeholder={`Responder a ${ownerName}…`}
+          aria-label={`Responder a ${ownerName}`}
+          enterKeyHint="send"
+          className="h-11 min-w-0 flex-1 rounded-full border border-white/40 bg-transparent px-4 text-white placeholder:text-white/60"
+        />
+        {text.trim() ? (
+          <button type="submit" disabled={sending} className="min-h-11 rounded-full bg-white px-4 font-bold text-black">
+            Enviar
+          </button>
+        ) : null}
+      </form>
+    </div>
+  );
+}
+
 function ViewersSheet({ open, rows, onClose }: { open: boolean; rows: Viewer[] | null; onClose: () => void }) {
   return (
     <Sheet open={open} onClose={onClose} title="Quem viu">
@@ -187,6 +301,11 @@ function ViewersSheet({ open, rows, onClose }: { open: boolean; rows: Viewer[] |
                     {dateTime(v.viewed_at)}
                   </span>
                 </span>
+                {v.reaction ? (
+                  <span className="text-2xl" aria-label={`reagiu com ${v.reaction}`}>
+                    {v.reaction}
+                  </span>
+                ) : null}
               </Link>
             </li>
           ))}
