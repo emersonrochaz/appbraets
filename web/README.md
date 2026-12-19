@@ -42,6 +42,8 @@ As permissões ficam no banco (RLS e funções `security definer`), não só nas
    15. `0015_mural_sunday_city.sql` (Mural 2.0: eventos oficiais do Sunday City, lembretes, notificações, sincronização a cada 5 min). Antes, habilitar a extensão **pg_net** em Database › Extensions. Depois, rodar uma vez `select vault.create_secret('<valor do CRON_SECRET>', 'braets_cron_secret');` para o agendamento poder chamar o app.
    16. `0016_aliado_tipos.sql` (cria o cargo `ALLY` e o tipo de conversa `GENERAL`). Rodar **sozinha e antes** da 0017.
    17. `0017_aliado_geral.sql` (Aliado só na Social, Lista de Espera só com a tela de espera, grupo Família só para membros e administração, grupo GERAL com todos menos a Lista de Espera).
+   18. `0018_curtidas_boasvindas_tipos.sql` (tipos de notificação COMMENT_LIKE e WELCOME_BONUS). Rodar **sozinha e antes** da 0019.
+   19. `0019_curtidas_boasvindas.sql` (curtir comentários do feed; 50 pontos de boas-vindas uma única vez por pessoa, com notificação).
    12. `0012_figurinhas_oficiais.sql` (álbum "Oficiais Bræts" com 126 figurinhas em 6 pacotes, rótulo para busca e o painel da figurinha). As imagens ficam em `public/figurinhas/oficiais/` e vão junto com o app.
 3. Em **Authentication → URL Configuration**:
    - *Site URL*: o endereço do app (ex.: `https://braets.vercel.app`).

@@ -248,7 +248,7 @@ function Choice({
 export function NotificationPrefs({ muted }: { muted: NotificationType[] }) {
   const [list, setList] = useState(muted);
   const toast = useToast();
-  const types = Object.keys(NOTIFICATION_LABEL) as NotificationType[];
+  const types = Object.keys(NOTIFICATION_LABEL) as (keyof typeof NOTIFICATION_LABEL)[];
   const toggle = async (t: NotificationType, on: boolean) => {
     const prev = list;
     const next = on ? list.filter((x) => x !== t) : [...list, t];

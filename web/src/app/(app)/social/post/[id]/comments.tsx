@@ -19,7 +19,49 @@ export type CommentRow = {
   avatar_url: string | null;
   role: Role;
   can_delete: boolean;
+  likes?: number;
+  liked?: boolean;
 };
+
+/** Curtir um comentário: muda na hora e confere com o banco. */
+function CommentLike({ c }: { c: CommentRow }) {
+  const [liked, setLiked] = useState(Boolean(c.liked));
+  const [likes, setLikes] = useState(c.likes ?? 0);
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+  const toggle = async () => {
+    if (busy) return;
+    const next = !liked;
+    setBusy(true);
+    setLiked(next);
+    setLikes((n) => Math.max(0, n + (next ? 1 : -1)));
+    const { data, error } = await supabaseBrowser().rpc("toggle_comment_like", { p_comment: c.id });
+    setBusy(false);
+    if (error) {
+      setLiked(!next);
+      setLikes((n) => Math.max(0, n + (next ? -1 : 1)));
+      return toast(errorMessage(error), "erro");
+    }
+    if (data !== next) {
+      setLiked(Boolean(data));
+      setLikes((n) => Math.max(0, n + (data ? 1 : -1)));
+    }
+  };
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-pressed={liked}
+      aria-label={liked ? `Descurtir o comentário de ${c.nickname}` : `Curtir o comentário de ${c.nickname}`}
+      className="-mr-2 flex min-h-11 min-w-11 shrink-0 flex-col items-center justify-center gap-0.5 text-texto-3"
+    >
+      <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill={liked ? "#FF7A6B" : "none"} stroke={liked ? "#FF7A6B" : "currentColor"} strokeWidth="2" strokeLinejoin="round">
+        <path d="M12 21s-7.5-4.6-9.6-9A5.5 5.5 0 0 1 12 6.1 5.5 5.5 0 0 1 21.6 12c-2.1 4.4-9.6 9-9.6 9z" />
+      </svg>
+      {likes > 0 ? <span className="text-[11px] leading-none">{likes}</span> : null}
+    </button>
+  );
+}
 
 /** Comentários da publicação: quem escreveu ou o dono da publicação apaga. */
 export function Comments({ postId, meId, initial }: { postId: string; meId: string; initial: CommentRow[] }) {
@@ -73,6 +115,7 @@ export function Comments({ postId, meId, initial }: { postId: string; meId: stri
                 {c.author_id !== meId ? <ReportButton type="COMMENT" targetId={c.id} className="text-xs text-texto-3" /> : null}
               </span>
             </div>
+            <CommentLike c={c} />
           </li>
         ))}
       </ul>
