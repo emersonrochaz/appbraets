@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { TopBar } from "@/components/shell/top-bar";
 import { PillTabs } from "@/components/ui";
 import { requireStaff } from "@/lib/session";
@@ -33,6 +34,12 @@ export default async function EquipesPage() {
           ...(hasLeaderPowers(me) || me.role === "ADMIN" ? [{ href: "/admin/denuncias", label: "Denúncias", active: false }] : []),
         ]}
       />
+      <Link
+        href="/eventos/blackjack/gerenciar"
+        className="flex items-center justify-between rounded-2xl bg-roxo px-4 py-3 font-bold text-white no-underline"
+      >
+        Distribuir integrantes em lote <span aria-hidden>›</span>
+      </Link>
       <GroupsEditor groups={(groups ?? []).map((g) => ({ ...g, members: count.get(g.id) ?? 0 }))} />
     </>
   );

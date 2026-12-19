@@ -3,6 +3,7 @@ import { TopBar } from "@/components/shell/top-bar";
 import { requireMember } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { BoxClient, type BoxMark } from "./box-client";
+import { EventTabs } from "../eventos/event-tabs";
 
 export const metadata: Metadata = { title: "BOX" };
 
@@ -20,6 +21,7 @@ export default async function BoxPage() {
   return (
     <>
       <TopBar title="BOX" />
+      <EventTabs active="box" />
       <BoxClient
         cycleStart={s.cycle_started_at}
         nextCycle={s.next_cycle_at}
