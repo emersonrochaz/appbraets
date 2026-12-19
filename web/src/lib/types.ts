@@ -1,4 +1,4 @@
-export type Role = "LEADER" | "ADMIN" | "MODERATOR" | "ACTIVE_MEMBER" | "WAITLIST";
+export type Role = "LEADER" | "ADMIN" | "MODERATOR" | "ACTIVE_MEMBER" | "ALLY" | "WAITLIST";
 export type ModTier = "TIER_0" | "TIER_1" | "TIER_2" | "TIER_3";
 
 export type MyProfile = {
@@ -202,6 +202,7 @@ export const ROLE_LABEL: Record<Role, string> = {
   ADMIN: "Admin",
   MODERATOR: "Moderador",
   ACTIVE_MEMBER: "Membro",
+  ALLY: "Aliado",
   WAITLIST: "Lista de Espera",
 };
 
@@ -210,6 +211,7 @@ export const ROLE_COLOR: Record<Role, string> = {
   ADMIN: "#FF9E6B",
   MODERATOR: "#5CC8FF",
   ACTIVE_MEMBER: "#B794FF",
+  ALLY: "#5EE6A8",
   WAITLIST: "#A6A6BD",
 };
 
@@ -228,7 +230,10 @@ export const TIER_DESCRIPTION: Record<ModTier, string> = {
 };
 
 export const isStaff = (r: Role) => r === "LEADER" || r === "ADMIN" || r === "MODERATOR";
-export const isMemberRole = (r: Role) => r !== "WAITLIST";
+/** Membro da Família (Início, Mural, Eventos, BOX): nem Aliado nem Lista de Espera. */
+export const isMemberRole = (r: Role) => r !== "WAITLIST" && r !== "ALLY";
+/** Usa a Social (feed, perfis, stories, chat): todos menos a Lista de Espera. */
+export const usesSocial = (r: Role) => r !== "WAITLIST";
 
 type Powers = { role: Role; server_mod_access?: boolean | null };
 /** Moderador SC: membro com acesso à Moderação Servidor. */

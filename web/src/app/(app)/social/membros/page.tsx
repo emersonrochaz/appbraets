@@ -5,7 +5,7 @@ import { TopBar } from "@/components/shell/top-bar";
 import { Avatar, inputClass, RoleBadge } from "@/components/ui";
 import { requireProfile } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import { AVAILABILITY_COLOR, type PublicUser, type ShownAvailability } from "@/lib/types";
+import { AVAILABILITY_COLOR, isMemberRole, type PublicUser, type ShownAvailability } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Membros" };
 
@@ -21,7 +21,7 @@ export default async function MembrosPage({ searchParams }: PageProps<"/social/m
   return (
     <>
       <TopBar title="Membros" />
-      {profile.role !== "WAITLIST" ? <SocialTabs /> : null}
+      {isMemberRole(profile.role) ? <SocialTabs /> : null}
       <form role="search" action="/social/membros" className="flex gap-2">
         <label htmlFor="busca" className="sr-only">
           Buscar por nome ou @usuário

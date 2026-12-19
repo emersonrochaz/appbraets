@@ -8,6 +8,7 @@ import { dateTime } from "@/lib/format";
 import { useSignedUrl } from "@/lib/chat-media";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import type { ChatListItem, ChatMessage, ConversationHeader, GroupMember } from "@/lib/chat";
+import { isSystemConv } from "@/lib/chat";
 import { AVAILABILITY_LABEL, type Role } from "@/lib/types";
 import { StickerView, type StickerData } from "@/components/sticker-view";
 import { CATEGORY_LABEL, type Sticker, type StickerCategory } from "@/lib/stickers";
@@ -269,6 +270,13 @@ export function ConvAvatar({ c, size = 44 }: { c: Pick<ChatListItem, "kind" | "t
       </span>
     );
   }
+  if (c.kind === "GENERAL" && !c.avatar_url) {
+    return (
+      <span aria-hidden className="flex shrink-0 items-center justify-center rounded-full border-2 border-mar bg-uva-clara" style={{ width: size, height: size, fontSize: size * 0.45 }}>
+        🌐
+      </span>
+    );
+  }
   return <Avatar name={c.title} url={c.avatar_url} role={c.partner_role ?? undefined} size={size} />;
 }
 
@@ -414,7 +422,7 @@ export function ConversationMenu({
             : item("Silenciar notificações", "🔕", () => setMute(true))}
           {item(header.me.favorite ? "Tirar das favoritas" : "Adicionar às favoritas", "💜", () => { void onFlag("favorite", !header.me.favorite); close(); })}
           {item(header.me.pinned ? "Desafixar conversa" : "Fixar conversa", "📌", () => { void onFlag("pin", !header.me.pinned); close(); })}
-          {header.kind !== "FAMILY"
+          {!isSystemConv(header.kind)
             ? item(header.me.archived ? "Desarquivar" : "Arquivar", "🗄️", () => { void onFlag("archive", !header.me.archived); close(); })
             : null}
           {item("Marcar como não lida", "🔵", () => { void onFlag("unread", true); close(); })}

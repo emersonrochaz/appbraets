@@ -12,7 +12,7 @@ import { LiveRefresh } from "@/components/live-refresh";
 
 export const metadata: Metadata = { title: "Início" };
 
-type Stats = { active_members: number; waitlist: number; boxes_found: number; cycle_started_at: string; next_cycle_at: string };
+type Stats = { active_members: number; allies?: number; waitlist: number; boxes_found: number; cycle_started_at: string; next_cycle_at: string };
 
 export default async function InicioPage() {
   const profile = await requireMember();
@@ -57,8 +57,13 @@ export default async function InicioPage() {
       <GemsForm initial={profile.gems_count} />
 
       <p className="text-texto-2">
-        A Família Braets tem <strong className="text-texto">{s.active_members} {s.active_members === 1 ? "membro" : "membros"}</strong> e{" "}
-        <strong className="text-texto">{s.waitlist} na Lista de Espera</strong>.{" "}
+        A Família Braets tem <strong className="text-texto">{s.active_members} {s.active_members === 1 ? "membro" : "membros"}</strong>
+        {s.allies ? (
+          <>
+            , <strong className="text-texto">{s.allies} {s.allies === 1 ? "aliado" : "aliados"}</strong>
+          </>
+        ) : null}{" "}
+        e <strong className="text-texto">{s.waitlist} na Lista de Espera</strong>.{" "}
         {profile.group_name ? (
           <>
             Você joga na equipe <strong className="text-texto">{profile.group_name}</strong>.

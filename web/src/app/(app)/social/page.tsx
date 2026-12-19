@@ -6,7 +6,7 @@ import { Avatar, Panel } from "@/components/ui";
 import { withMediaUrls } from "@/lib/posts";
 import { requireProfile } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import type { Post, PublicUser, StoryTrayItem } from "@/lib/types";
+import { isMemberRole, type Post, type PublicUser, type StoryTrayItem } from "@/lib/types";
 import { FeedList, NewPostFab } from "./feed-list";
 import { CheckinPanel } from "./social-client";
 import { StoriesTray } from "./stories/stories-tray";
@@ -38,7 +38,7 @@ export default async function FeedPage({ searchParams }: PageProps<"/social">) {
           </svg>
         </Link>
       </TopBar>
-      {profile.role !== "WAITLIST" ? <SocialTabs /> : null}
+      {isMemberRole(profile.role) ? <SocialTabs /> : null}
       <StoriesTray me={profile} tray={(tray ?? []) as StoryTrayItem[]} />
       <CheckinPanel points={profile.checkin_points} nextAt={profile.next_checkin_at} />
 

@@ -6,7 +6,7 @@ import { Avatar, buttonClass, Empty, Notice, Panel, RoleBadge, ScBadge } from "@
 import { onDate } from "@/lib/format";
 import { requireProfile } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import { AVAILABILITY_COLOR, AVAILABILITY_LABEL, type ProfileDetails, type PublicUser } from "@/lib/types";
+import { AVAILABILITY_COLOR, AVAILABILITY_LABEL, isMemberRole, type ProfileDetails, type PublicUser } from "@/lib/types";
 import { storyUrls, withMediaUrls } from "@/lib/posts";
 import type { Highlight, Post } from "@/lib/types";
 import { NewPostFab, PostGrid } from "./feed-list";
@@ -107,7 +107,7 @@ export async function ProfileView({ username, tab: askedTab }: { username: strin
           </Link>
         ) : null}
       </TopBar>
-      {me.role !== "WAITLIST" ? <SocialTabs /> : null}
+      {isMemberRole(me.role) ? <SocialTabs /> : null}
 
       <Panel className="flex flex-col items-center gap-3 text-center">
         <StatusBubble text={p.status_text} isMe={isMe} />

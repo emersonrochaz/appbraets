@@ -19,7 +19,7 @@ export function NoticeFromUrl() {
   const bemvindo = params.get("bemvindo");
 
   useEffect(() => {
-    const msg = aviso ? NOTICES[aviso] : bemvindo ? "Pronto! Você entrou na Lista de Espera. A parte social já está liberada." : null;
+    const msg = aviso ? NOTICES[aviso] : bemvindo ? "Pronto! Você entrou na Lista de Espera." : null;
     if (!msg) return;
     toast(msg, aviso && aviso !== "senha" ? "erro" : "ok");
     router.replace(pathname, { scroll: false });

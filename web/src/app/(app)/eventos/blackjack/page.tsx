@@ -25,7 +25,7 @@ export default async function BlackJackPage() {
           .select("id, username, nickname, avatar_url, role")
           .eq("blackjack_group_id", groupId)
           .eq("is_active", true)
-          .neq("role", "WAITLIST")
+          .not("role", "in", "(WAITLIST,ALLY)")
           .order("nickname")
       : Promise.resolve({ data: [] as Member[] }),
     supabase.from("blackjack_groups").select("id").limit(1),

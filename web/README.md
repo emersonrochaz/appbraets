@@ -13,7 +13,7 @@ App da Família Braets (Sunday City), feito a partir de `../ESPECIFICACAO.md` e 
 | `/entrar`, `/cadastro`, `/esqueci-senha` | Conta | todos |
 | `/inicio` | 1 · Início (gemas, ciclo do BOX, próximas atividades) | membros |
 | `/mural` | 2 · Mural de eventos | membros (criar: staff) |
-| `/social` (Feed), `/social/membros`, `/social/publicar`, `/social/post/[id]`, `/social/amigos/[usuário]`, `/social/stories/[usuário]`, `/social/stories/novo`, `/social/destaques/[id]`, `/social/destaques/novo`, `/social/notificacoes`, `/social/chat` (+ `c/[id]`, `novo-grupo`, `convite-grupo/[código]`, `figurinhas`, `figurinhas/nova`, `figurinhas/importar`), `/social/aniversarios`, `/social/eu` | 3 · Social | todos, inclusive Lista de Espera |
+| `/social` (Feed), `/social/membros`, `/social/publicar`, `/social/post/[id]`, `/social/amigos/[usuário]`, `/social/stories/[usuário]`, `/social/stories/novo`, `/social/destaques/[id]`, `/social/destaques/novo`, `/social/notificacoes`, `/social/chat` (+ `c/[id]`, `novo-grupo`, `convite-grupo/[código]`, `figurinhas`, `figurinhas/nova`, `figurinhas/importar`), `/social/aniversarios`, `/social/eu` | 3 · Social | todos menos a Lista de Espera (Aliado só tem a Social) |
 | `/box` | 4 · BOX (mapa ao vivo) | membros |
 | `/admin`, `/admin/equipes` | 5 · Admin | Líder, Admin, Moderador |
 | `/moderacao` | 6 · Moderação Servidor | só quem o Líder liberou |
@@ -40,6 +40,8 @@ As permissões ficam no banco (RLS e funções `security definer`), não só nas
    13. `0013_eventos_blackjack.sql` (Eventos 2.0: histórico de mudanças de equipe e alterações em lote com detecção de conflito; só acrescenta, a reversão está no topo do arquivo).
    14. `0014_equipes_limite.sql` (limite de 4 integrantes por equipe BlackJack, conferido no banco; não altera dados).
    15. `0015_mural_sunday_city.sql` (Mural 2.0: eventos oficiais do Sunday City, lembretes, notificações, sincronização a cada 5 min). Antes, habilitar a extensão **pg_net** em Database › Extensions. Depois, rodar uma vez `select vault.create_secret('<valor do CRON_SECRET>', 'braets_cron_secret');` para o agendamento poder chamar o app.
+   16. `0016_aliado_tipos.sql` (cria o cargo `ALLY` e o tipo de conversa `GENERAL`). Rodar **sozinha e antes** da 0017.
+   17. `0017_aliado_geral.sql` (Aliado só na Social, Lista de Espera só com a tela de espera, grupo Família só para membros e administração, grupo GERAL com todos menos a Lista de Espera).
    12. `0012_figurinhas_oficiais.sql` (álbum "Oficiais Bræts" com 126 figurinhas em 6 pacotes, rótulo para busca e o painel da figurinha). As imagens ficam em `public/figurinhas/oficiais/` e vão junto com o app.
 3. Em **Authentication → URL Configuration**:
    - *Site URL*: o endereço do app (ex.: `https://braets.vercel.app`).

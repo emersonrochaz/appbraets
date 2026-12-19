@@ -3,6 +3,7 @@ import { SocialTabs } from "@/app/(app)/social/social-tabs";
 import { TopBar } from "@/components/shell/top-bar";
 import type { ChatListItem } from "@/lib/chat";
 import { requireProfile } from "@/lib/session";
+import { isMemberRole } from "@/lib/types";
 import { createClient } from "@/lib/supabase/server";
 import { Inbox } from "./inbox";
 
@@ -16,7 +17,7 @@ export default async function ChatPage() {
   return (
     <>
       <TopBar title="Chat" />
-      {me.role !== "WAITLIST" ? <SocialTabs /> : null}
+      {isMemberRole(me.role) ? <SocialTabs /> : null}
       <Inbox initial={(data ?? []) as ChatListItem[]} meId={me.id} />
     </>
   );

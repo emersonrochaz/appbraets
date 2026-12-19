@@ -80,7 +80,10 @@ Aplicação social e operacional para organizar um clã no jogo **Sunday City**.
 | Administrador | `ADMIN` | Criar/encerrar/remover eventos; consultar membros e lista de espera; gerir equipes BlackJack; uso completo de Social e BOX. |
 | Moderador | `MODERATOR` | Criar eventos no Mural; consultar membros e lista de espera; gerir equipes BlackJack + tudo de Membro Ativo. |
 | Membro Ativo | `ACTIVE_MEMBER` | Início; Mural (confirmar e cancelar presença, se gemas ≥ 200); Social completa; BOX. |
-| Lista de Espera / Convidado | `WAITLIST` | **Só a Aba Social:** tem o próprio perfil, vê os perfis, manda presentes, escreve depoimentos e usa o chat. Não acessa Início, Mural, BOX nem Administração. |
+| Aliado | `ALLY` | **Só a Aba Social** (feed, perfis, stories, presentes, depoimentos, chat) e o grupo **GERAL**. Não é membro da Família: não acessa Início, Mural, Eventos, BOX nem Administração, não entra em equipe nem no grupo Família Bræts. |
+| Lista de Espera | `WAITLIST` | **Só a tela de espera** (migration 0017). Sem Social, sem chat, sem notificações; o perfil não aparece para os outros na Social. A staff aceita como Membro ou como Aliado. |
+
+> **RN00c (0017, 19/12/2026) — substitui as regras antigas que davam a Social à Lista de Espera.** Líder e Moderador SC aceitam da Lista de Espera como Membro ou Aliado, tornam um membro Aliado (sai da equipe e do grupo Família), tornam um Aliado membro e mandam membros ou Aliados de volta para a Lista de Espera. Grupos do sistema no chat: **Família Bræts** (só membros e administração) e **GERAL** (todos menos a Lista de Espera); a participação acompanha o cargo automaticamente e ninguém sai, arquiva nem convida nesses grupos.
 
 ### Matriz rápida
 

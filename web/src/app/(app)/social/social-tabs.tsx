@@ -3,7 +3,7 @@ import { usePathname } from "next/navigation";
 import { PillTabs } from "@/components/ui";
 import { useUnreadChats } from "@/lib/unread";
 
-/** Abas da Social para quem tem a barra principal (DESIGN.md §3.2). Lista de Espera usa a barra inferior. */
+/** Abas da Social para quem tem a barra principal (DESIGN.md §3.2). Aliado usa a barra inferior. */
 export function SocialTabs() {
   const p = usePathname();
   const unread = useUnreadChats();

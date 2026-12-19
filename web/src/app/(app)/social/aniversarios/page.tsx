@@ -5,7 +5,7 @@ import { TopBar } from "@/components/shell/top-bar";
 import { Avatar, DateBlock, Empty } from "@/components/ui";
 import { requireProfile } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import type { PublicUser } from "@/lib/types";
+import { isMemberRole, type PublicUser } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Aniversários" };
 
@@ -23,7 +23,7 @@ export default async function AniversariosPage() {
   return (
     <>
       <TopBar title="Aniversários" />
-      {me.role !== "WAITLIST" ? <SocialTabs /> : null}
+      {isMemberRole(me.role) ? <SocialTabs /> : null}
       <p className="text-texto-2">Quem faz aniversário em {MONTHS[month - 1]}.</p>
       {list.length ? (
         <ul className="flex flex-col">

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { errorMessage, Sheet, useToast } from "@/components/overlay";
 import { Avatar, Spinner } from "@/components/ui";
-import { listTime, type ChatListItem } from "@/lib/chat";
+import { isSystemConv, listTime, type ChatListItem } from "@/lib/chat";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { AVAILABILITY_COLOR, type Role, type ShownAvailability } from "@/lib/types";
 import { ReceiptIcon } from "./c/[id]/bubble";
@@ -202,7 +202,7 @@ export function Inbox({ initial, meId }: { initial: ChatListItem[]; meId: string
                   <SheetItem icon="🔵" label="Marcar como não lida" onClick={() => void flag(actions, "unread", true)} />
                 )}
               </li>
-              {actions.kind !== "FAMILY" ? (
+              {!isSystemConv(actions.kind) ? (
                 <li><SheetItem icon="🗄️" label={actions.archived ? "Desarquivar" : "Arquivar"} onClick={() => void flag(actions, "archive", !actions.archived)} /></li>
               ) : null}
             </ul>
@@ -274,7 +274,7 @@ function Row({ c, onActions }: { c: ChatListItem; onActions: () => void }) {
               <span className="truncate">
                 {c.last_preview
                   ? `${c.last_from_me ? "Você: " : c.kind !== "DIRECT" && c.last_sender_nickname ? `${c.last_sender_nickname}: ` : ""}${c.last_preview}`
-                  : c.kind === "FAMILY" ? "O grupo de toda a Família" : "Sem mensagens"}
+                  : c.kind === "FAMILY" ? "O grupo da Família Bræts" : c.kind === "GENERAL" ? "Todo mundo do app" : "Sem mensagens"}
               </span>
             </span>
             {c.muted ? <span aria-label="silenciada" className="text-xs">🔕</span> : null}

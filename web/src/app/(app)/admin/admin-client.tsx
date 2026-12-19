@@ -6,7 +6,7 @@ import { Button, Field, inputClass, Notice } from "@/components/ui";
 import { BLACKJACK_TEAM_LIMIT } from "@/lib/event-modules";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { deleteAccount } from "./actions";
-import { ROLE_LABEL, type ModTier, type Role } from "@/lib/types";
+import { isMemberRole, ROLE_LABEL, type ModTier, type Role } from "@/lib/types";
 
 export type AdminUser = {
   id: string;
@@ -36,17 +36,55 @@ function useRpc() {
   return { run, loading };
 }
 
-/** Promover da Lista de Espera (RN14) — só o Líder. */
-export function PromoteButton({ id, nickname }: { id: string; nickname: string }) {
+/**
+ * Aceitar da Lista de Espera (como Membro ou Aliado) ou tornar um Aliado membro.
+ * Só o Líder e o Moderador SC (o banco confere).
+ */
+export function PromoteButton({ id, nickname, fromWaitlist }: { id: string; nickname: string; fromWaitlist: boolean }) {
   const { run, loading } = useRpc();
+  const [open, setOpen] = useState(false);
+  const go = async (fn: "promote_user" | "make_ally", msg: string) => {
+    if (await run(fn, { p_user: id }, msg)) setOpen(false);
+  };
+  if (!fromWaitlist) {
+    return (
+      <>
+        <Button size="md" onClick={() => setOpen(true)}>
+          Membro
+        </Button>
+        <Confirm
+          open={open}
+          title={`Tornar ${nickname} membro da Família?`}
+          message="A pessoa passa a ver Início, Mural e Eventos e entra no grupo Família Bræts do chat."
+          confirmLabel="Tornar membro"
+          loading={loading}
+          onClose={() => setOpen(false)}
+          onConfirm={() => void go("promote_user", `${nickname} agora é membro`)}
+        />
+      </>
+    );
+  }
   return (
-    <Button size="md" loading={loading} onClick={() => run("promote_user", { p_user: id }, `${nickname} agora é membro`)}>
-      Promover
-    </Button>
+    <>
+      <Button size="md" onClick={() => setOpen(true)}>
+        Aceitar
+      </Button>
+      <Sheet open={open} onClose={() => setOpen(false)} title={`Aceitar ${nickname}`}>
+        <p className="text-sm text-texto-2">Escolha como a pessoa entra no app.</p>
+        <Button loading={loading} onClick={() => void go("promote_user", `${nickname} agora é membro`)}>
+          Como membro da Família
+        </Button>
+        <p className="-mt-1 text-xs text-texto-3">Acesso a tudo: Início, Mural, Eventos, Social e o grupo Família Bræts.</p>
+        <Button variant="contorno" loading={loading} onClick={() => void go("make_ally", `${nickname} agora é Aliado`)}>
+          Como Aliado
+        </Button>
+        <p className="-mt-1 text-xs text-texto-3">Só a Social (feed, perfis, stories, chat) e o grupo GERAL. Fora do grupo Família Bræts.</p>
+      </Sheet>
+    </>
   );
 }
 
-type Dialog = null | "role" | "demote" | "deactivate" | "transfer" | "group" | "delete";
+type Dialog = null | "role" | "demote" | "ally" | "deactivate" | "transfer" | "group" | "delete";
 
 /** Menu ⋯ de cada pessoa. O que aparece depende de quem olha (RN15). */
 export function MemberMenu({
@@ -68,7 +106,8 @@ export function MemberMenu({
   // Poderes de Líder: o Líder e o Moderador SC. Ninguém mexe no Líder nem num Moderador SC;
   // o acesso de Moderador SC não se dá nem se tira pelo app. Só o Líder passa a liderança.
   const canManage = viewerPowers && user.role !== "LEADER" && !user.modAccess;
-  const isMember = user.role !== "WAITLIST";
+  const isMember = isMemberRole(user.role);
+  const isAlly = user.role === "ALLY";
   const open = (d: Dialog) => {
     setMenu(false);
     setDialog(d);
@@ -78,7 +117,7 @@ export function MemberMenu({
     if (await run(fn, args, msg)) close();
   };
 
-  const [role, setRole] = useState<Role>(user.role === "WAITLIST" || user.role === "LEADER" ? "ACTIVE_MEMBER" : user.role);
+  const [role, setRole] = useState<Role>(isMemberRole(user.role) && user.role !== "LEADER" ? user.role : "ACTIVE_MEMBER");
   const [group, setGroup] = useState(user.groupId ?? "");
   const [typed, setTyped] = useState("");
   const [myNewRole, setMyNewRole] = useState<Role>("ADMIN");
@@ -88,8 +127,10 @@ export function MemberMenu({
   if (viewerPowers && isMember) {
     if (canManage) actions.push({ label: "Mudar cargo", d: "role" });
     if (viewerIsLeader) actions.push({ label: "Passar a liderança", d: "transfer" });
+    if (canManage) actions.push({ label: "Tornar Aliado", d: "ally" });
     if (canManage) actions.push({ label: "Mandar para a Lista de Espera", d: "demote", danger: true });
   }
+  if (isAlly && canManage) actions.push({ label: "Mandar para a Lista de Espera", d: "demote", danger: true });
   if (canManage) actions.push({ label: "Desativar perfil", d: "deactivate", danger: true });
   // Excluir conta: Líder, Admins e Moderador SC. Ninguém exclui o Líder nem um Moderador SC;
   // Admin não exclui outro Admin.
@@ -162,12 +203,22 @@ export function MemberMenu({
       <Confirm
         open={dialog === "demote"}
         title={`Mandar ${user.nickname} para a Lista de Espera?`}
-        message="A pessoa perde o acesso a Início, Mural, BOX e Moderação Servidor, e fica só com a parte social."
+        message="A pessoa fica só com a tela de espera: perde a Social, o chat e os grupos até ser aceita de novo."
         confirmLabel="Mandar para a Lista de Espera"
         destructive
         loading={loading}
         onClose={close}
         onConfirm={() => done("demote_to_waitlist", { p_user: user.id }, `${user.nickname} voltou para a Lista de Espera`)}
+      />
+
+      <Confirm
+        open={dialog === "ally"}
+        title={`Tornar ${user.nickname} Aliado?`}
+        message="A pessoa continua na Social e no grupo GERAL, mas sai do grupo Família Bræts, da equipe e perde Início, Mural e Eventos."
+        confirmLabel="Tornar Aliado"
+        loading={loading}
+        onClose={close}
+        onConfirm={() => done("make_ally", { p_user: user.id }, `${user.nickname} agora é Aliado`)}
       />
 
       <Confirm

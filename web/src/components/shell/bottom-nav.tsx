@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { ICON_EVENTS, isEventsPath } from "@/lib/event-modules";
-import type { Role } from "@/lib/types";
+import { isMemberRole, type Role } from "@/lib/types";
 import { useUnreadChats } from "@/lib/unread";
 import { EventsMenu, useEventsLongPress } from "./events-menu";
 
@@ -32,7 +32,8 @@ export function BottomNav({ role, staff }: { role: Role; staff: boolean }) {
   if (pathname.startsWith("/social/chat/c/")) return null;
 
   const items: Item[] =
-    role === "WAITLIST"
+    // Aliado: só a Social, com as abas dela na barra inferior.
+    !isMemberRole(role)
       ? [
           { href: "/social", label: "Feed", icon: SOCIAL, match: (p) => p === "/social" || ["/social/perfil", "/social/membros", "/social/post", "/social/publicar", "/social/amigos"].some((x) => p.startsWith(x)) },
           { href: "/social/chat", label: "Chat", icon: CHAT, match: (p) => p.startsWith("/social/chat"), badge: unread },

@@ -17,6 +17,7 @@ type Row = {
   name: string;
   role: Role;
   created_at: string;
+  promoted_at: string | null;
   blackjack_group_id: string | null;
   group_name: string | null;
   avatar_url: string | null;
@@ -28,16 +29,18 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const me = await requireStaff();
   const { aba } = await searchParams;
   const waitlist = aba === "espera";
+  const allies = aba === "aliados";
   const supabase = await createClient();
-  const [{ data: members }, { data: waiting }, { data: groups }] = await Promise.all([
-    supabase.rpc("admin_list_users", { p_waitlist: false }),
-    supabase.rpc("admin_list_users", { p_waitlist: true }),
+  const [{ data: members }, { data: allyRows }, { data: waiting }, { data: groups }] = await Promise.all([
+    supabase.rpc("admin_list_people", { p_tab: "MEMBERS" }),
+    supabase.rpc("admin_list_people", { p_tab: "ALLIES" }),
+    supabase.rpc("admin_list_people", { p_tab: "WAITLIST" }),
     supabase.from("blackjack_groups").select("id, name").order("name"),
   ]);
-  const list = ((waitlist ? waiting : members) ?? []) as Row[];
+  const list = ((waitlist ? waiting : allies ? allyRows : members) ?? []) as Row[];
   const powers = hasLeaderPowers(me);
   const canReview = powers || me.role === "ADMIN";
-  // Vagas por equipe (limite de 4): conta só membros, a Lista de Espera não ocupa vaga.
+  // Vagas por equipe (limite de 4): conta só membros; Aliado e Lista de Espera não ocupam vaga.
   const teamSize = new Map<string, number>();
   for (const u of (members ?? []) as Row[]) if (u.blackjack_group_id) teamSize.set(u.blackjack_group_id, (teamSize.get(u.blackjack_group_id) ?? 0) + 1);
   const groupsWithSize = (groups ?? []).map((g) => ({ ...g, members: teamSize.get(g.id) ?? 0 }));
@@ -48,15 +51,27 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
       <PillTabs
         label="Seções do Admin"
         items={[
-          { href: "/admin", label: `Membros ${members?.length ?? 0}`, active: !waitlist },
+          { href: "/admin", label: `Membros ${members?.length ?? 0}`, active: !waitlist && !allies },
+          { href: "/admin?aba=aliados", label: `Aliados ${allyRows?.length ?? 0}`, active: allies },
           { href: "/admin?aba=espera", label: `Espera ${waiting?.length ?? 0}`, active: waitlist },
           { href: "/admin/equipes", label: "Equipes", active: false },
           ...(canReview ? [{ href: "/admin/denuncias", label: "Denúncias", active: false }] : []),
         ]}
       />
       {list.length === 0 ? (
-        <Empty>{waitlist ? "Ninguém na Lista de Espera agora." : "Nenhum membro ainda."}</Empty>
+        <Empty>{waitlist ? "Ninguém na Lista de Espera agora." : allies ? "Nenhum Aliado ainda." : "Nenhum membro ainda."}</Empty>
       ) : (
+        <>
+        {waitlist ? (
+          <p className="text-sm text-texto-2">
+            Quem está na Lista de Espera só vê a tela de espera. Aceite como <strong className="text-texto">Membro</strong> (acesso a tudo
+            da Família) ou como <strong className="text-texto">Aliado</strong> (só a Social e o grupo GERAL).
+          </p>
+        ) : allies ? (
+          <p className="text-sm text-texto-2">
+            Aliados usam a Social e o grupo GERAL do chat. Não veem Início, Mural nem Eventos e não entram no grupo Família Bræts.
+          </p>
+        ) : null}
         <ul className="flex flex-col">
           {list.map((u) => {
             const user: AdminUser = {
@@ -82,10 +97,14 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
                     {u.name}, TAG {u.game_tag}
                   </span>
                   <span className="text-xs text-texto-3">
-                    {waitlist ? `Na fila desde ${onDate(u.created_at).replace(/^em /, "")}` : u.group_name ? `Equipe ${u.group_name}` : "Sem equipe"}
+                    {waitlist
+                      ? `Na fila desde ${onDate(u.created_at).replace(/^em /, "")}`
+                      : allies
+                        ? u.promoted_at ? `Aliado desde ${onDate(u.promoted_at).replace(/^em /, "")}` : "Aliado"
+                        : u.group_name ? `Equipe ${u.group_name}` : "Sem equipe"}
                   </span>
                 </div>
-                {waitlist && powers ? <PromoteButton id={u.id} nickname={u.nickname} /> : null}
+                {(waitlist || allies) && powers ? <PromoteButton id={u.id} nickname={u.nickname} fromWaitlist={waitlist} /> : null}
                 {u.id !== me.id ? (
                   <MemberMenu user={user} viewerIsLeader={me.role === "LEADER"} viewerPowers={powers} viewerIsAdmin={me.role === "ADMIN"} groups={groupsWithSize} />
                 ) : null}
@@ -93,6 +112,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
             );
           })}
         </ul>
+        </>
       )}
     </>
   );

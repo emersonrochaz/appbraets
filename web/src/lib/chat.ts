@@ -37,7 +37,9 @@ export type ChatMessage = {
   local?: "pending" | "failed";
 };
 
-export type ConversationKind = "FAMILY" | "DIRECT" | "GROUP";
+export type ConversationKind = "FAMILY" | "GENERAL" | "DIRECT" | "GROUP";
+/** Grupos do sistema (Família Bræts e GERAL): ninguém sai, arquiva nem convida; a participação segue o cargo. */
+export const isSystemConv = (k: ConversationKind) => k === "FAMILY" || k === "GENERAL";
 
 export type GroupCategory = "GERAL" | "ADMINISTRACAO" | "MODERACAO" | "EVENTOS" | "EQUIPES";
 
