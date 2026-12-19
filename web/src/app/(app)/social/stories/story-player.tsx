@@ -21,6 +21,7 @@ export function StoryPlayer({
   paused: pausedFromOutside = false,
   onShow,
   onEnd,
+  onStart,
   onClose,
   footer,
 }: {
@@ -31,6 +32,8 @@ export function StoryPlayer({
   paused?: boolean;
   onShow?: (item: PlayerItem) => void;
   onEnd: () => void;
+  /** Voltar estando na primeira foto (stories: ir para a pessoa anterior). */
+  onStart?: () => void;
   onClose: () => void;
   footer?: (item: PlayerItem, index: number) => ReactNode;
 }) {
@@ -49,12 +52,12 @@ export function StoryPlayer({
       const next = cur + delta;
       progressRef.current = 0;
       setProgress(0);
-      if (next < 0) return;
+      if (next < 0) return onStart?.();
       if (next >= items.length) return onEnd();
       setIndex(next);
       setLoaded(false);
     },
-    [cur, items.length, onEnd],
+    [cur, items.length, onEnd, onStart],
   );
 
   // Avisa quem está assistindo (marca como visto) a cada foto mostrada.

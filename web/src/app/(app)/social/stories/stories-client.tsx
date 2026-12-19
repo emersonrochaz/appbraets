@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Confirm, errorMessage, Sheet, useToast } from "@/components/overlay";
 import { Avatar, Button, Field, inputClass, RoleBadge, Spinner } from "@/components/ui";
 import { dateTime } from "@/lib/format";
@@ -9,6 +9,13 @@ import { supabaseBrowser } from "@/lib/supabase/browser";
 import { HIGHLIGHT_SUGGESTIONS, type Highlight, type Role, type Story } from "@/lib/types";
 import { StoryPlayer, type PlayerItem } from "./story-player";
 import { fire } from "@/lib/supabase/fire";
+
+/** Endereço dos stories de uma pessoa com a fila de quem vem antes e depois. */
+export function storiesHref(username: string, next: string[], prev: string[], fromEnd = false) {
+  const q = new URLSearchParams({ fila: next.join(","), ant: prev.join(",") });
+  if (fromEnd) q.set("fim", "1");
+  return `/social/stories/${encodeURIComponent(username)}?${q.toString()}`;
+}
 
 type Owner = { username: string; nickname: string; avatar_url: string | null; role: Role };
 type Viewer = { id: string; username: string; nickname: string; avatar_url: string | null; role: Role; viewed_at: string };
@@ -19,12 +26,17 @@ export function StoriesViewer({
   owner,
   isMe,
   highlights,
+  next = [],
+  prev = [],
 }: {
   stories: Story[];
   startAt: number;
   owner: Owner;
   isMe: boolean;
   highlights: Highlight[];
+  /** Pessoas seguintes e anteriores na ordem das bolinhas do feed. */
+  next?: string[];
+  prev?: string[];
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -36,6 +48,22 @@ export function StoriesViewer({
     if (window.history.length > 1) router.back();
     else router.push("/social");
   }, [router]);
+
+  // Acabaram os stories desta pessoa: segue para a próxima (sem empilhar no histórico, para o
+  // "voltar" do celular sair direto para o feed). Sem próxima, fecha.
+  const me = isMe ? null : owner.username;
+  const goNext = useCallback(() => {
+    if (!next.length) return close();
+    router.replace(storiesHref(next[0], next.slice(1), me ? [...prev, me] : prev));
+  }, [next, prev, me, close, router]);
+  const goPrev = useCallback(() => {
+    if (!prev.length) return;
+    router.replace(storiesHref(prev[prev.length - 1], me ? [me, ...next] : next, prev.slice(0, -1), true));
+  }, [next, prev, me, router]);
+  // Já deixa a próxima pessoa carregada para a troca ser rápida.
+  useEffect(() => {
+    if (next.length) router.prefetch(storiesHref(next[0], next.slice(1), me ? [...prev, me] : prev));
+  }, [next, prev, me, router]);
 
   const onShow = useCallback(
     (item: PlayerItem) => {
@@ -85,7 +113,8 @@ export function StoriesViewer({
         owner={owner}
         paused={sheet !== null}
         onShow={onShow}
-        onEnd={close}
+        onEnd={goNext}
+        onStart={prev.length ? goPrev : undefined}
         onClose={close}
         footer={
           isMe
