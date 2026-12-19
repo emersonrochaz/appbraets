@@ -8,6 +8,7 @@ import { supabaseBrowser } from "@/lib/supabase/browser";
 import type { AppNotification } from "@/lib/types";
 
 function describe(n: AppNotification): { text: string; href: string } {
+  const official = n.official_event_id ? `/mural?aba=sunday#oficial-${n.official_event_id}` : "/mural?aba=sunday";
   const profile = `/social/perfil/${n.actor_username}`;
   const post = n.post_id ? `/social/post/${n.post_id}` : profile;
   const preview = n.preview ? `: “${n.preview}”` : "";
@@ -34,6 +35,12 @@ function describe(n: AppNotification): { text: string; href: string } {
       return { text: `mencionou você no grupo${preview}`, href: n.conversation_id ? `/social/chat/c/${n.conversation_id}` : "/social/chat" };
     case "GROUP_ADDED":
       return { text: `adicionou você ao grupo${n.preview ? ` "${n.preview}"` : ""}.`, href: n.conversation_id ? `/social/chat/c/${n.conversation_id}` : "/social/chat" };
+    case "OFFICIAL_EVENT_NEW":
+      return { text: `novo evento no Mural: ${n.preview ?? ""}`, href: official };
+    case "OFFICIAL_EVENT_CHANGED":
+      return { text: `mudou: ${n.preview ?? ""}`, href: official };
+    case "OFFICIAL_EVENT_REMINDER":
+      return { text: `🔔 ${n.preview ?? "Seu evento começa em breve"}`, href: official };
   }
 }
 
@@ -60,10 +67,16 @@ export function NotificationList({ initial }: { initial: AppNotification[] }) {
               href={d.href}
               className={`flex items-start gap-3 rounded-2xl p-3 text-texto no-underline ${n.read ? "bg-uva/60" : "bg-uva ring-1 ring-lilas/40"}`}
             >
-              <Avatar name={n.actor_nickname} url={n.actor_avatar_url} role={n.actor_role} size={44} />
+              {n.actor_nickname ? (
+                <Avatar name={n.actor_nickname} url={n.actor_avatar_url} role={n.actor_role ?? undefined} size={44} />
+              ) : (
+                <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-full bg-roxo/30 text-xl">
+                  📅
+                </span>
+              )}
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="line-clamp-3 break-words">
-                  <strong>{n.actor_nickname}</strong> {d.text}
+                  <strong>{n.actor_nickname ?? "Sunday City"}</strong> {d.text}
                 </span>
                 <span className="text-xs text-texto-3">{timeAgo(n.created_at)}</span>
               </span>

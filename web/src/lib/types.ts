@@ -61,7 +61,10 @@ export type NotificationType =
   | "MESSAGE"
   | "CHAT_REPLY"
   | "CHAT_MENTION"
-  | "GROUP_ADDED";
+  | "GROUP_ADDED"
+  | "OFFICIAL_EVENT_NEW"
+  | "OFFICIAL_EVENT_CHANGED"
+  | "OFFICIAL_EVENT_REMINDER";
 
 export const NOTIFICATION_LABEL: Record<NotificationType, string> = {
   FRIEND_REQUEST: "Pedidos de amizade",
@@ -75,6 +78,9 @@ export const NOTIFICATION_LABEL: Record<NotificationType, string> = {
   CHAT_REPLY: "Respostas no chat",
   CHAT_MENTION: "Menções no chat (@você)",
   GROUP_ADDED: "Quando me adicionam a um grupo",
+  OFFICIAL_EVENT_NEW: "Novos eventos do Sunday City no Mural",
+  OFFICIAL_EVENT_CHANGED: "Mudanças nos eventos do Sunday City que marquei",
+  OFFICIAL_EVENT_REMINDER: "Lembretes de eventos do Sunday City (15 min antes)",
 };
 
 export type AppNotification = {
@@ -82,13 +88,15 @@ export type AppNotification = {
   type: NotificationType;
   post_id: string | null;
   conversation_id: string | null;
+  /** Avisos do Sunday City (Mural 2.0): sem pessoa autora, os campos actor_* vêm vazios. */
+  official_event_id?: string | null;
   preview: string | null;
   created_at: string;
   read: boolean;
-  actor_username: string;
-  actor_nickname: string;
+  actor_username: string | null;
+  actor_nickname: string | null;
   actor_avatar_url: string | null;
-  actor_role: Role;
+  actor_role: Role | null;
 };
 
 export type Story = {

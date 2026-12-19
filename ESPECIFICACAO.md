@@ -170,6 +170,15 @@ Aplicação social e operacional para organizar um clã no jogo **Sunday City**.
 
 ### Módulo 3 — Aba Social (Perfis, Depoimentos, Presentes, Chat, Aniversariantes) — *acessível para todos os cargos*
 
+**RN06b — Mural 2.0: eventos oficiais do Sunday City**
+- O Mural tem três filtros: **Todos** (família + oficiais, por horário), **Bræts** (só os da família, como antes) e **Sunday City** (só os oficiais, em Acontecendo agora, Próximos, Encerrados e Cancelados; encerrados e cancelados ficam 30 dias). O botão Criar evento aparece em Todos e Bræts, só para a staff.
+- **Limite do Discord:** a agenda completa do servidor (ID 1418588179732369534) só é liberada para um bot instalado nele. O app não usa bot, token pessoal nem self-bot. Cada evento entra quando a staff cola o link dele (Importar evento do Discord); a API pública do convite `playsundaycity` devolve os dados daquele evento.
+- Depois de importado, o app reconsulta o evento a cada 5 minutos (pg_cron do Supabase chama `/api/cron/sunday-city`; abrir o Mural com dados velhos também dispara). O ID original do Discord é a chave: nunca duplica. Horário, descrição, status, local e interessados são atualizados. Se o Discord falhar, ficam os últimos dados válidos com o aviso "não deu para atualizar". Se o evento sumir do Discord: antes do horário vira Cancelado; depois, Encerrado.
+- Dados mostrados: nome, descrição original e tradução automática para português (Claude), banner, início e fim, local, interessados, status, recorrência, link do Discord e última sincronização.
+- Somente leitura: o app nunca escreve no Discord. Líder e Admins podem só **tirar do Mural** a cópia do app (importação errada).
+- Lembrar-me: aviso 15 min antes e quando o horário mudar ou o evento for cancelado. Novo evento importado avisa todos os membros. Cada tipo pode ser desligado em Configurações.
+- Compartilhar: envia o evento para até 5 conversas do Bræts Chat (com prévia do link) ou fora do app.
+
 **RN07 — Acesso**
 - Todos os usuários com perfil ativo, inclusive `WAITLIST`, acessam a Aba Social e veem os perfis.
 - Para `WAITLIST`, a Aba Social é a única parte do app disponível.
