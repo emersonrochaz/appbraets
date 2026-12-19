@@ -74,7 +74,7 @@ export default async function MuralPage({ searchParams }: PageProps<"/mural">) {
   const canManage = hasLeaderPowers(profile) || profile.role === "ADMIN";
   const staff = isStaffProfile(profile);
   const officialCard = (e: OfficialEvent) => (
-    <OfficialCard key={e.id} e={e} reminded={remindedIds.has(e.id)} canRemove={canManage} serverNow={nowMs} />
+    <OfficialCard key={e.id} e={e} reminded={remindedIds.has(e.id)} canRemove={canManage} serverNow={nowMs} staff={staff} />
   );
 
   const card = (e: EventRow) => {

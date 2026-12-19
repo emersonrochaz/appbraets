@@ -70,7 +70,19 @@ function whenText(e: OfficialEvent) {
   return sameDay ? `${eventDate(e.starts_at)} até ${time(e.ends_at)}` : `${eventDate(e.starts_at)} até ${eventDate(e.ends_at).toLowerCase()}`;
 }
 
-export function OfficialCard({ e, reminded, canRemove, serverNow }: { e: OfficialEvent; reminded: boolean; canRemove: boolean; serverNow: number }) {
+export function OfficialCard({
+  e,
+  reminded,
+  canRemove,
+  serverNow,
+  staff = false,
+}: {
+  e: OfficialEvent;
+  reminded: boolean;
+  canRemove: boolean;
+  serverNow: number;
+  staff?: boolean;
+}) {
   const [showOriginal, setShowOriginal] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [imgOk, setImgOk] = useState(true);
@@ -129,7 +141,10 @@ export function OfficialCard({ e, reminded, canRemove, serverNow }: { e: Officia
                   {showOriginal ? "Ver tradução" : "Ver original (inglês)"}
                 </button>
               ) : e.description ? (
-                <span className="text-xs text-texto-3">Tradução automática pendente; mostrando o original.</span>
+                <span className="text-xs text-texto-3">
+                  Tradução automática pendente; mostrando o original. O app tenta de novo a cada 5 min.
+                  {staff && e.sync_error?.startsWith("Tradução:") ? <span className="block text-sol">Staff: {e.sync_error}</span> : null}
+                </span>
               ) : null}
             </div>
             {e.description_pt && !showOriginal ? <span className="text-xs text-texto-3">Tradução automática.</span> : null}

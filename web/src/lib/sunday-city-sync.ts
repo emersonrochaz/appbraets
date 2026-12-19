@@ -27,12 +27,21 @@ const Traducao = z.object({
 let client: Anthropic | null = null;
 const hashOf = (name: string, description: string | null) => createHash("md5").update(`${name}\n${description ?? ""}`).digest("hex");
 
-async function translate(name: string, description: string | null): Promise<{ name: string; description: string | null } | null> {
+type Translated = { name: string; description: string | null } | { error: string };
+
+function translateError(e: unknown) {
+  if (e instanceof Anthropic.AuthenticationError) return "chave da Anthropic (ANTHROPIC_API_KEY) ausente ou inválida no servidor";
+  if (e instanceof Anthropic.RateLimitError) return "limite de uso da API da Anthropic";
+  if (e instanceof Anthropic.APIError) return `API da Anthropic respondeu ${e.status ?? "erro"}: ${e.message.slice(0, 160)}`;
+  return e instanceof Error ? e.message.slice(0, 200) : "erro desconhecido";
+}
+
+async function translate(name: string, description: string | null): Promise<Translated> {
   try {
     client ??= new Anthropic();
     const res = await client.beta.messages.parse({
       model: MODEL,
-      max_tokens: 4000,
+      max_tokens: 16000,
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
       output_config: { effort: "low", format: betaZodOutputFormat(Traducao) },
@@ -48,11 +57,14 @@ async function translate(name: string, description: string | null): Promise<{ na
         },
       ],
     });
-    if (res.stop_reason === "refusal" || !res.parsed_output) return null;
-    return { name: res.parsed_output.nome.trim().slice(0, 300), description: res.parsed_output.descricao.trim() || null };
+    if (res.stop_reason === "refusal") return { error: "a IA recusou traduzir este texto" };
+    if (!res.parsed_output) return { error: `a IA não devolveu a tradução (${res.stop_reason})` };
+    const desc = res.parsed_output.descricao.trim();
+    if (description && !desc) return { error: "a IA devolveu a descrição vazia" };
+    return { name: res.parsed_output.nome.trim().slice(0, 300), description: desc || null };
   } catch (e) {
     console.error("sunday-city translate", e);
-    return null;
+    return { error: translateError(e) };
   }
 }
 
@@ -63,8 +75,11 @@ const sameTime = (a: string | null, b: string | null) => (a ? new Date(a).getTim
 /** Grava a leitura nova, traduz se o texto mudou e avisa quem precisa. */
 async function store(admin: Admin, f: Fetched, prev: Stored | null, importedBy?: string) {
   const hash = hashOf(f.name, f.description);
-  let tr: { name: string; description: string | null } | null = null;
-  if (!prev || prev.translated_hash !== hash) tr = await translate(f.name, f.description);
+  // Traduz quando o texto mudou ou quando a tradução anterior falhou (tenta de novo a cada rodada).
+  const needs = !prev || prev.translated_hash !== hash || (Boolean(f.description) && !prev.description_pt);
+  const result = needs ? await translate(f.name, f.description) : null;
+  const tr = result && !("error" in result) ? result : null;
+  const trError = result && "error" in result ? `Tradução: ${result.error}` : null;
 
   const now = new Date().toISOString();
   const row = {
@@ -72,7 +87,8 @@ async function store(admin: Admin, f: Fetched, prev: Stored | null, importedBy?:
     removed_at: null,
     synced_at: now,
     sync_failed_at: null,
-    sync_error: null,
+    // Leitura do Discord deu certo; se só a tradução falhou, o motivo fica aqui (a staff vê no cartão).
+    sync_error: trError ?? (needs ? null : (prev?.sync_error?.startsWith("Tradução:") ? prev.sync_error : null)),
     ...(tr ? { name_pt: tr.name, description_pt: tr.description, translated_hash: hash } : {}),
     // Horário mudou: o lembrete vale de novo.
     ...(prev && !sameTime(prev.starts_at, f.starts_at) ? { reminded_at: null } : {}),
