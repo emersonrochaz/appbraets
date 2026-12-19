@@ -19,7 +19,7 @@ export function WaitingScreen({ profile }: { profile: MyProfile }) {
       <div className="flex flex-col gap-3 rounded-2xl bg-uva-clara p-5">
         <h1 className="font-display text-[28px] leading-tight">Você está na Lista de Espera</h1>
         <p className="text-texto-2">
-          Seu cadastro chegou para a administração da Família Braets. Assim que liberarem seu acesso, como membro da Família ou
+          Seu cadastro chegou para a administração da Família Bræts. Assim que liberarem seu acesso, como membro da Família ou
           como Aliado, o app abre aqui mesmo, sem precisar sair.
         </p>
         <p className="text-sm text-texto-3">Enquanto isso, a parte social e o chat ficam fechados.</p>

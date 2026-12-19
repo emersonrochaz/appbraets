@@ -147,7 +147,7 @@ export function Trainer({
             <p className="text-center text-white">Qual a melhor jogada pela estratégia básica?</p>
             <div className="grid grid-cols-2 gap-2">
               {q.options.map((o) => (
-                <Button key={o} variant={o === "S" ? "destaque" : "primario"} disabled={sending} onClick={() => answer(o)}>
+                <Button key={o} variant="primario" disabled={sending} onClick={() => answer(o)}>
                   {ACTION_LABEL[o]}
                 </Button>
               ))}

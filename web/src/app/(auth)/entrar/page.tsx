@@ -13,7 +13,7 @@ export default async function EntrarPage() {
     <>
       <header className="mt-6 flex flex-col gap-2">
         <h1 className="font-display text-[76px] leading-none text-sol">Braets</h1>
-        <p className="text-lg text-texto-2">Eventos, mapa dos boxes e a Família Braets, num lugar só.</p>
+        <p className="text-lg text-texto-2">Eventos, mapa dos boxes e a Família Bræts, num lugar só.</p>
       </header>
       <SignInForm />
       <div className="mt-auto flex flex-col gap-1 text-center">

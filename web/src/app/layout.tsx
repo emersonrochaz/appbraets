@@ -10,7 +10,7 @@ const figtree = Figtree({ variable: "--font-figtree", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: { default: "Braets", template: "%s · Braets" },
-  description: "Eventos, mapa dos boxes e a Família Braets, num lugar só.",
+  description: "Eventos, mapa dos boxes e a Família Bræts, num lugar só.",
   applicationName: "Braets",
   appleWebApp: { capable: true, title: "Braets", statusBarStyle: "black-translucent" },
 };

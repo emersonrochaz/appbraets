@@ -113,7 +113,7 @@ export function RoleBadge({ role }: { role: Role }) {
   );
 }
 
-/** Moderador do servidor oficial do Sunday City (acesso à Moderação Servidor). Separado do cargo na Família Braets. */
+/** Moderador do servidor oficial do Sunday City (acesso à Moderação Servidor). Separado do cargo na Família Bræts. */
 export function ScBadge({ tier }: { tier?: string | null }) {
   return (
     <span className="inline-flex items-center gap-1 rounded-full bg-mar/15 px-2.5 py-0.5 text-[13px] font-bold text-mar">
