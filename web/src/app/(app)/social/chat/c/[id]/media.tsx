@@ -436,13 +436,19 @@ export function VoicePlayer({
 }
 
 /** Figurinha recebida/enviada: sem balão (RF-15). */
-export function StickerBody({ m }: { m: ChatMessage }) {
+export function StickerBody({
+  m,
+  onOpen,
+}: {
+  m: ChatMessage;
+  onOpen?: (m: ChatMessage) => void;
+}) {
   const meta = (m.metadata ?? {}) as unknown as StickerData;
   if (!meta.image)
     return (
       <p className="text-sm italic text-texto-3">Figurinha indisponível.</p>
     );
-  return (
+  const view = (
     <StickerView
       s={meta}
       size={150}
@@ -452,6 +458,26 @@ export function StickerBody({ m }: { m: ChatMessage }) {
           : undefined
       }
     />
+  );
+  if (m.local || !onOpen) return view;
+  // Tocar abre o painel da figurinha (salvar, favoritar). O botão de som continua separado.
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      aria-label={`Figurinha${meta.label ? ` ${meta.label}` : ""}. Toque para salvar ou favoritar.`}
+      onClick={() => onOpen(m)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          e.stopPropagation();
+          onOpen(m);
+        }
+      }}
+      className="cursor-pointer rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-lilas"
+    >
+      {view}
+    </div>
   );
 }
 
@@ -664,5 +690,79 @@ export function MediaViewer({
         <div className="h-[env(safe-area-inset-bottom)]" />
       )}
     </div>
+  );
+}
+
+/**
+ * Miniatura da mensagem citada (resposta), como no WhatsApp: figurinha, foto, GIF ou capa do
+ * vídeo. Outros tipos não têm miniatura (devolve null).
+ */
+export function ReplyThumb({
+  kind,
+  metadata,
+  size = 44,
+}: {
+  kind: ChatMessage["kind"];
+  metadata: unknown;
+  size?: number;
+}) {
+  const meta = (metadata ?? {}) as Meta & {
+    image?: string;
+    image_mime?: string;
+    local_image?: string;
+  };
+  const visual = kind === "IMAGE" || kind === "GIF" || kind === "VIDEO";
+  const path = !visual
+    ? null
+    : kind === "VIDEO"
+      ? meta.files?.[1]
+      : meta.files?.[0];
+  const remote = useSignedUrl("chat", path ?? null);
+  if (kind === "STICKER" && meta.image) {
+    return (
+      <span className="shrink-0" aria-hidden>
+        <StickerView
+          s={meta as unknown as StickerData}
+          size={size}
+          soundControl={false}
+          localImage={meta.local_image}
+        />
+      </span>
+    );
+  }
+  if (!visual) return null;
+  const src = remote ?? meta.local_urls?.[kind === "VIDEO" ? 1 : 0] ?? null;
+  const isVideo = kind !== "VIDEO" && (meta.mime ?? "").startsWith("video/");
+  return (
+    <span
+      className="relative shrink-0 overflow-hidden rounded-md bg-noite/40"
+      style={{ width: size, height: size }}
+      aria-hidden
+    >
+      {src ? (
+        isVideo ? (
+          <video
+            src={src}
+            muted
+            playsInline
+            preload="metadata"
+            className="size-full object-cover"
+          />
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={src}
+            alt=""
+            draggable={false}
+            className="size-full object-cover"
+          />
+        )
+      ) : null}
+      {kind === "VIDEO" ? (
+        <span className="absolute inset-0 flex items-center justify-center text-xs text-white">
+          ▶
+        </span>
+      ) : null}
+    </span>
   );
 }

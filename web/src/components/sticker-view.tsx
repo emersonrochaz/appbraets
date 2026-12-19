@@ -14,6 +14,7 @@ export type StickerData = {
   height?: number;
   duration_ms?: number | null;
   audio_ms?: number | null;
+  label?: string | null;
 };
 
 /**
@@ -99,7 +100,7 @@ export function StickerView({
           />
         ) : (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={img} alt="Figurinha" draggable={false} className="pointer-events-none size-full object-contain" />
+          <img src={img} alt={s.label ? `Figurinha: ${s.label}` : "Figurinha"} draggable={false} className="pointer-events-none size-full object-contain" />
         )
       ) : (
         <span className="block size-full animate-pulse rounded-2xl bg-uva/60" aria-label="Carregando figurinha" />

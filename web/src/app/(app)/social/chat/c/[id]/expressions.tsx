@@ -12,6 +12,9 @@ import { supabaseBrowser } from "@/lib/supabase/browser";
 export type RecentGif = { path: string; mime: string; width: number | null; height: number | null };
 
 type Tab = "emoji" | "gif" | "sticker";
+/** Busca sem acento e sem maiúscula ("familia" acha "Família"). */
+const fold = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/æ/gi, "ae").toLowerCase();
+
 type StickerTab = "recentes" | "favoritas" | "sonoras" | "animadas" | "OFFICIAL" | "SUNDAY_CITY" | "MEMES" | "USER";
 
 const STICKER_TABS: { id: StickerTab; label: string }[] = [
@@ -196,8 +199,8 @@ function StickerTabView({ conversationId, onSticker }: { conversationId: string;
     if (!lib) return [];
     const term = q.trim().toLowerCase();
     if (term) {
-      const packNames = new Map(lib.packs.map((p) => [p.id, p.name.toLowerCase()]));
-      return [{ title: "Resultado", items: all.filter((s) => (s.emojis ?? "").includes(term) || (packNames.get(s.pack_id) ?? "").includes(term)) }];
+      const packNames = new Map(lib.packs.map((p) => [p.id, fold(p.name)]));
+      return [{ title: "Resultado", items: all.filter((s) => (s.emojis ?? "").includes(term) || fold(s.label ?? "").includes(fold(term)) || (packNames.get(s.pack_id) ?? "").includes(fold(term))) }];
     }
     switch (tab) {
       case "recentes":
@@ -351,7 +354,7 @@ function StickerCell({ s, onSend, onPeek }: { s: Sticker; onSend: () => void; on
         onPeek();
       }}
       onClick={() => !long.current && onSend()}
-      aria-label={`Enviar figurinha${s.has_audio ? " sonora" : ""}${s.emojis ? ` ${s.emojis}` : ""}. Segure para ver.`}
+      aria-label={`Enviar figurinha${s.has_audio ? " sonora" : ""}${s.label ? ` ${s.label}` : s.emojis ? ` ${s.emojis}` : ""}. Segure para ver.`}
       style={{ WebkitTouchCallout: "none" }}
       className="relative flex aspect-square items-center justify-center rounded-lg p-1 hover:bg-uva-clara"
     >

@@ -5,7 +5,8 @@ import { Avatar } from "@/components/ui";
 import { draftKey, URL_RE, type ChatMessage, type GroupMember, type LinkPreview } from "@/lib/chat";
 import { ACCEPT } from "@/lib/chat-media";
 import type { Sticker } from "@/lib/stickers";
-import { previewKind } from "./bubble";
+import { quoteText } from "./bubble";
+import { ReplyThumb } from "./media";
 import { ExpressionPanel, type RecentGif } from "./expressions";
 import { fetchLinkPreview } from "../../link-preview";
 import { SendIcon, VoiceRecorder, type VoiceResult } from "./voice";
@@ -214,8 +215,9 @@ export function Composer({
             <strong className="text-lilas">
               {mode.kind === "edit" ? "Editando mensagem" : `Respondendo ${mode.m.sender.id === meId ? "a você" : mode.m.sender.nickname}`}
             </strong>
-            <span className="truncate text-texto-2">{mode.m.content ?? previewKind(mode.m.kind)}</span>
+            <span className="truncate text-texto-2">{quoteText(mode.m)}</span>
           </span>
+          {mode.kind === "reply" ? <ReplyThumb kind={mode.m.kind} metadata={mode.m.metadata} size={44} /> : null}
           <button type="button" onClick={onCancelMode} aria-label="Cancelar" className="flex size-9 shrink-0 items-center justify-center rounded-full text-lg text-texto-2">
             ✕
           </button>

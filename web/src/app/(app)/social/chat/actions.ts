@@ -76,7 +76,11 @@ export async function removeChatFiles(paths: string[]): Promise<void> {
   if (!ok.length) return;
   const admin = createAdminClient();
   for (const bucket of ["chat", "stickers"] as const) {
-    const list = ok.filter((p) => p.startsWith(`${bucket}:`)).map((p) => p.slice(bucket.length + 1));
+    // Caminhos com "/" na frente são figurinhas oficiais do próprio app (public/), não do Storage.
+    const list = ok
+      .filter((p) => p.startsWith(`${bucket}:`))
+      .map((p) => p.slice(bucket.length + 1))
+      .filter((p) => !p.startsWith("/"));
     if (list.length) await admin.storage.from(bucket).remove(list);
   }
 }

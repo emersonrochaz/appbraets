@@ -4,7 +4,7 @@ import { memo, useRef, useState, type ReactNode } from "react";
 import { Avatar } from "@/components/ui";
 import { hourMinute, URL_RE, type ChatMessage, type LinkPreview, type Receipt } from "@/lib/chat";
 import { ROLE_COLOR, ROLE_LABEL } from "@/lib/types";
-import { MediaBody, StickerBody } from "./media";
+import { MediaBody, ReplyThumb, StickerBody } from "./media";
 import { PollBody } from "./polls";
 
 const LONG_PRESS = 450;
@@ -136,6 +136,8 @@ export const Bubble = memo(function Bubble({ m, mine, group, firstOfRun, lastOfR
   const [dx, setDx] = useState(0);
   const start = useRef<{ x: number; y: number; t: number; swiping: boolean; cancelled: boolean } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Depois de segurar (menu) ou arrastar (responder), o "clique" que vem junto é ignorado. */
+  const swallowClick = useRef(false);
 
   const clear = () => {
     if (timer.current) clearTimeout(timer.current);
@@ -150,6 +152,7 @@ export const Bubble = memo(function Bubble({ m, mine, group, firstOfRun, lastOfR
       timer.current = setTimeout(() => {
         if (start.current && !start.current.swiping) {
           start.current.cancelled = true;
+          swallowClick.current = true;
           navigator.vibrate?.(10);
           onMenu(m);
         }
@@ -169,6 +172,7 @@ export const Bubble = memo(function Bubble({ m, mine, group, firstOfRun, lastOfR
     clear();
     const s = start.current;
     start.current = null;
+    if (s?.swiping) swallowClick.current = true;
     if (s?.swiping && dx >= SWIPE) {
       navigator.vibrate?.(10);
       onReply(m);
@@ -213,7 +217,16 @@ export const Bubble = memo(function Bubble({ m, mine, group, firstOfRun, lastOfR
           tabIndex={0}
           aria-haspopup="dialog"
           aria-label={`Mensagem de ${mine ? "você" : m.sender.nickname} às ${hourMinute(m.created_at)}. Segure para mais opções.`}
-          onPointerDown={onPointerDown}
+          onPointerDown={(e) => {
+            swallowClick.current = false;
+            onPointerDown(e);
+          }}
+          onClickCapture={(e) => {
+            if (!swallowClick.current) return;
+            swallowClick.current = false;
+            e.preventDefault();
+            e.stopPropagation();
+          }}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
@@ -246,12 +259,15 @@ export const Bubble = memo(function Bubble({ m, mine, group, firstOfRun, lastOfR
                 e.stopPropagation();
                 onJump(m.reply!.id);
               }}
-              className={`mb-1 flex w-full flex-col rounded-lg border-l-4 px-2 py-1 text-left text-[13px] ${
+              className={`mb-1 flex w-full min-w-40 items-center gap-2 rounded-lg border-l-4 py-1 pl-2 pr-1 text-left text-[13px] ${
                 mine ? "border-white/70 bg-black/20" : "border-lilas bg-black/25"
               }`}
             >
-              <strong className="truncate">{m.reply.sender_id === m.sender.id && mine ? "Você" : m.reply.sender_nickname}</strong>
-              <span className="line-clamp-2 opacity-85">{m.reply.deleted ? "Mensagem apagada" : (m.reply.content ?? previewKind(m.reply.kind))}</span>
+              <span className="flex min-w-0 flex-1 flex-col">
+                <strong className="truncate">{m.reply.sender_id === m.sender.id && mine ? "Você" : m.reply.sender_nickname}</strong>
+                <span className="line-clamp-2 opacity-85">{m.reply.deleted ? "Mensagem apagada" : quoteText(m.reply)}</span>
+              </span>
+              {!m.reply.deleted ? <ReplyThumb kind={m.reply.kind} metadata={m.reply.metadata} size={40} /> : null}
             </button>
           ) : null}
           {m.deleted ? (
@@ -266,7 +282,7 @@ export const Bubble = memo(function Bubble({ m, mine, group, firstOfRun, lastOfR
           ) : m.kind === "POLL" && onPollVote && onPollClose ? (
             <PollBody m={m} mine={mine} canClose={mine || !!isAdmin} onVote={onPollVote} onClose={onPollClose} />
           ) : sticker ? (
-            <StickerBody m={m} />
+            <StickerBody m={m} onOpen={onOpenMedia} />
           ) : media ? (
             <>
               <MediaBody m={m} progress={progress} onOpen={onOpenMedia} onCancel={onCancelUpload} />
@@ -321,6 +337,13 @@ export const Bubble = memo(function Bubble({ m, mine, group, firstOfRun, lastOfR
     </div>
   );
 });
+
+/** Texto curto de uma mensagem citada: o texto, ou o tipo (com o nome da figurinha). */
+export function quoteText(q: { kind: ChatMessage["kind"]; content: string | null; metadata?: unknown }) {
+  if (q.content) return q.content;
+  const label = q.kind === "STICKER" ? (q.metadata as { label?: string } | null)?.label : null;
+  return label ? `Figurinha · ${label}` : previewKind(q.kind);
+}
 
 export function previewKind(kind: ChatMessage["kind"]) {
   return (

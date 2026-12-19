@@ -9,6 +9,8 @@ import { useSignedUrl } from "@/lib/chat-media";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import type { ChatListItem, ChatMessage, ConversationHeader, GroupMember } from "@/lib/chat";
 import { AVAILABILITY_LABEL, type Role } from "@/lib/types";
+import { StickerView, type StickerData } from "@/components/sticker-view";
+import { CATEGORY_LABEL, type Sticker, type StickerCategory } from "@/lib/stickers";
 import { previewKind } from "./bubble";
 import { CategoryLabel, GroupAdminTools, LeaveGroup, MemberRow, MemberSheet } from "./group";
 
@@ -42,7 +44,6 @@ export function MessageMenu({
   onReport,
   onDelete,
   onDownload,
-  onStickerFavorite,
   onStickerSave,
 }: {
   m: ChatMessage | null;
@@ -60,7 +61,6 @@ export function MessageMenu({
   onReport: (m: ChatMessage) => void;
   onDelete: (m: ChatMessage) => void;
   onDownload: (m: ChatMessage) => void;
-  onStickerFavorite: (m: ChatMessage) => void;
   onStickerSave: (m: ChatMessage) => void;
 }) {
   const [more, setMore] = useState(false);
@@ -76,8 +76,7 @@ export function MessageMenu({
         ["IMAGE", "VIDEO", "GIF", "FILE", "VOICE"].includes(m.kind) && (m.metadata as { files?: string[] } | null)?.files?.length
           ? { label: "Baixar", icon: "⬇️", onClick: () => onDownload(m) }
           : null,
-        m.kind === "STICKER" ? { label: "Favoritar / desfavoritar figurinha", icon: "💜", onClick: () => onStickerFavorite(m) } : null,
-        m.kind === "STICKER" ? { label: "Salvar em Meus pacotes", icon: "📥", onClick: () => onStickerSave(m) } : null,
+        m.kind === "STICKER" ? { label: "Salvar ou favoritar figurinha", icon: "💜", onClick: () => onStickerSave(m) } : null,
         { label: m.favorite ? "Tirar das favoritas" : "Favoritar", icon: "⭐", onClick: () => onFavorite(m) },
         canEdit(m, meId) ? { label: "Editar", icon: "✏️", onClick: () => onEdit(m) } : null,
         header.kind === "DIRECT" || header.is_admin ? { label: m.pinned ? "Desafixar" : "Fixar no topo", icon: "📌", onClick: () => onPin(m) } : null,
@@ -552,9 +551,20 @@ export function FavoritesSheet({ open, conversationId, onClose, onJump }: { open
   );
 }
 
-/** Guardar uma figurinha recebida num pacote meu (ou num pacote novo). */
-export function SaveStickerSheet({ stickerId, onClose }: { stickerId: string | null; onClose: () => void }) {
-  const [packs, setPacks] = useState<{ id: string; name: string; count: number }[] | null>(null);
+type StickerInfo = {
+  sticker: Sticker;
+  pack: { id: string; name: string; category: StickerCategory } | null;
+  favorite: boolean;
+  my_packs: { id: string; name: string; count: number; has: boolean }[];
+};
+
+/**
+ * Painel da figurinha (tocar numa figurinha do chat ou "Salvar figurinha" no menu): favoritar
+ * com um toque, guardar num pacote meu (ou num pacote novo) e ver de qual pacote ela é.
+ */
+export function StickerSheet({ m, onClose }: { m: ChatMessage | null; onClose: () => void }) {
+  const stickerId = (m?.metadata as { sticker_id?: string } | null)?.sticker_id ?? null;
+  const [info, setInfo] = useState<{ id: string; data: StickerInfo | null } | null>(null);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const toast = useToast();
@@ -562,67 +572,116 @@ export function SaveStickerSheet({ stickerId, onClose }: { stickerId: string | n
     if (!stickerId) return;
     let alive = true;
     void supabaseBrowser()
-      .rpc("sticker_library")
+      .rpc("sticker_info", { p_id: stickerId })
       .then(({ data }) => {
-        const lib = data as { packs: { id: string; name: string; mine: boolean; stickers: unknown[] }[] } | null;
-        if (alive) setPacks((lib?.packs ?? []).filter((p) => p.mine).map((p) => ({ id: p.id, name: p.name, count: p.stickers.length })));
+        if (alive) setInfo({ id: stickerId, data: (data as StickerInfo | null) ?? null });
       });
     return () => {
       alive = false;
     };
   }, [stickerId]);
-  const save = async (pack: string) => {
-    if (!stickerId || busy) return;
+  const current = info?.id === stickerId ? info.data : undefined;
+  const meta = (m?.metadata ?? {}) as unknown as StickerData;
+
+  const favorite = async () => {
+    if (!stickerId || !current || busy) return;
+    setBusy(true);
+    const { data, error } = await supabaseBrowser().rpc("toggle_sticker_favorite", { p_id: stickerId });
+    setBusy(false);
+    if (error) return toast(errorMessage(error), "erro");
+    setInfo({ id: stickerId, data: { ...current, favorite: !!data } });
+    toast(data ? "Figurinha nas suas favoritas ⭐" : "Figurinha tirada das favoritas");
+  };
+  const save = async (pack: string, packName: string) => {
+    if (!stickerId || !current || busy) return;
     setBusy(true);
     const { error } = await supabaseBrowser().rpc("save_sticker", { p_id: stickerId, p_pack: pack });
     setBusy(false);
     if (error) return toast(errorMessage(error), "erro");
-    toast("Figurinha salva no pacote");
-    onClose();
+    const exists = current.my_packs.some((p) => p.id === pack);
+    setInfo({
+      id: stickerId,
+      data: {
+        ...current,
+        my_packs: exists
+          ? current.my_packs.map((p) => (p.id === pack ? { ...p, has: true, count: p.count + 1 } : p))
+          : [...current.my_packs, { id: pack, name: packName, count: 1, has: true }],
+      },
+    });
+    toast(`Figurinha salva em "${packName}"`);
   };
   const create = async () => {
-    if (!name.trim() || busy) return;
+    const n = name.trim();
+    if (!n || busy) return;
     setBusy(true);
-    const { data, error } = await supabaseBrowser().rpc("create_sticker_pack", { p_name: name.trim() });
+    const { data, error } = await supabaseBrowser().rpc("create_sticker_pack", { p_name: n });
     setBusy(false);
     if (error) return toast(errorMessage(error), "erro");
     setName("");
-    await save(data as string);
+    await save(data as string, n);
   };
+  const label = current?.sticker.label ?? meta.label;
+
   return (
-    <Sheet open={stickerId !== null} onClose={onClose} title="Salvar figurinha">
-      {packs === null ? (
-        <span className="flex justify-center py-6 text-texto-2"><Spinner /></span>
-      ) : (
+    <Sheet open={m !== null} onClose={onClose} title="Figurinha">
+      {m ? (
         <div className="flex flex-col gap-3">
-          {packs.length ? (
-            <ul className="flex flex-col">
-              {packs.map((p) => (
-                <li key={p.id}>
-                  <button type="button" disabled={busy} onClick={() => void save(p.id)} className="flex min-h-12 w-full items-center justify-between border-b border-uva-clara px-1 text-left">
-                    <span>{p.name}</span>
-                    <span className="text-xs text-texto-3">{p.count} figurinhas</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-texto-2">Você ainda não tem pacotes. Crie um abaixo.</p>
-          )}
-          <div className="flex gap-2">
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value.slice(0, 40))}
-              placeholder="Novo pacote"
-              aria-label="Nome do novo pacote"
-              className="h-11 min-w-0 flex-1 rounded-xl border border-borda bg-uva-clara px-3 text-[16px] text-texto placeholder:text-texto-3 focus:border-lilas focus:outline-none"
-            />
-            <Button type="button" onClick={() => void create()} disabled={!name.trim() || busy}>
-              Criar e salvar
-            </Button>
+          <div className="flex flex-col items-center gap-1">
+            <StickerView s={meta} size={176} />
+            {label ? <strong className="text-center">{label}</strong> : null}
+            {current?.pack ? (
+              <span className="text-center text-xs text-texto-2">
+                {current.pack.category === "USER" ? "Do seu pacote" : CATEGORY_LABEL[current.pack.category]} · {current.pack.name}
+              </span>
+            ) : null}
           </div>
+          {current === undefined ? (
+            <span className="flex justify-center py-4 text-texto-2"><Spinner /></span>
+          ) : current === null ? (
+            <p className="text-center text-sm text-texto-2">Essa figurinha não está mais disponível para salvar.</p>
+          ) : (
+            <>
+              <Button type="button" onClick={() => void favorite()} disabled={busy}>
+                {current.favorite ? "★ Tirar das favoritas" : "⭐ Adicionar às favoritas"}
+              </Button>
+              <div className="flex flex-col gap-1">
+                <span className="text-sm font-semibold text-texto-2">Salvar num pacote meu</span>
+                {current.my_packs.length ? (
+                  <ul className="flex flex-col">
+                    {current.my_packs.map((p) => (
+                      <li key={p.id}>
+                        <button
+                          type="button"
+                          disabled={busy || p.has}
+                          onClick={() => void save(p.id, p.name)}
+                          className="flex min-h-12 w-full items-center justify-between border-b border-uva-clara px-1 text-left disabled:opacity-70"
+                        >
+                          <span>{p.name}</span>
+                          <span className="text-xs text-texto-3">{p.has ? "✓ já está aqui" : `${p.count} figurinhas`}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-sm text-texto-2">Você ainda não tem pacotes. Crie um abaixo.</p>
+                )}
+              </div>
+              <div className="flex gap-2">
+                <input
+                  value={name}
+                  onChange={(e) => setName(e.target.value.slice(0, 40))}
+                  placeholder="Novo pacote"
+                  aria-label="Nome do novo pacote"
+                  className="h-11 min-w-0 flex-1 rounded-xl border border-borda bg-uva-clara px-3 text-[16px] text-texto placeholder:text-texto-3 focus:border-lilas focus:outline-none"
+                />
+                <Button type="button" variant="contorno" onClick={() => void create()} disabled={!name.trim() || busy}>
+                  Criar e salvar
+                </Button>
+              </div>
+            </>
+          )}
         </div>
-      )}
+      ) : null}
     </Sheet>
   );
 }

@@ -96,8 +96,12 @@ const cache = new Map<string, { url: string; exp: number }>();
 const pending = new Map<Bucket, Map<string, ((u: string | null) => void)[]>>();
 let flushTimer: ReturnType<typeof setTimeout> | null = null;
 
+/** Figurinhas oficiais que vêm junto com o app (public/figurinhas): o caminho já é o link. */
+export const isStaticPath = (path: string) => path.startsWith("/figurinhas/");
+
 /** Link assinado (1 h) de um arquivo privado. Pedidos do mesmo instante vão num lote só. */
 export function signedUrl(bucket: Bucket, path: string): Promise<string | null> {
+  if (isStaticPath(path)) return Promise.resolve(path);
   const key = `${bucket}:${path}`;
   const hit = cache.get(key);
   if (hit && hit.exp > Date.now() + 60_000) return Promise.resolve(hit.url);
@@ -110,6 +114,7 @@ export function signedUrl(bucket: Bucket, path: string): Promise<string | null> 
 }
 
 export function cachedUrl(bucket: Bucket, path: string): string | null {
+  if (isStaticPath(path)) return path;
   const hit = cache.get(`${bucket}:${path}`);
   return hit && hit.exp > Date.now() + 60_000 ? hit.url : null;
 }

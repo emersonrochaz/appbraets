@@ -37,6 +37,7 @@ As permissões ficam no banco (RLS e funções `security definer`), não só nas
    9. `0009_chat_2.sql` (Chat 2.0: conversas, central, recibos, reações, edição, exclusão, fixar, favoritar, denúncia de mensagem). Migra as mensagens antigas sem perder nada.
    10. `0010_chat_midia_stickers.sql` (fotos, vídeos, documentos, voz, GIFs, Bræts Stickers+, buckets privados `chat` e `stickers`, limites configuráveis).
    11. `0011_chat_grupos_enquetes.sql` (grupos com convite, administradores, silenciar e remover, registro de moderação, enquetes, menções e prévia de links).
+   12. `0012_figurinhas_oficiais.sql` (álbum "Oficiais Bræts" com 126 figurinhas em 6 pacotes, rótulo para busca e o painel da figurinha). As imagens ficam em `public/figurinhas/oficiais/` e vão junto com o app.
 3. Em **Authentication → URL Configuration**:
    - *Site URL*: o endereço do app (ex.: `https://braets.vercel.app`).
    - *Redirect URLs*: `https://SEU-ENDERECO/auth/callback` e `http://localhost:3000/auth/callback`.

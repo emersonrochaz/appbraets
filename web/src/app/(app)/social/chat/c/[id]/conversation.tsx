@@ -31,7 +31,7 @@ import { AVAILABILITY_LABEL } from "@/lib/types";
 import { Bubble } from "./bubble";
 import { Composer, type ComposerMode } from "./composer";
 import { PollSheet } from "./polls";
-import { ConvAvatar, ConversationInfo, ConversationMenu, DeleteSheet, FavoritesSheet, ForwardSheet, InfoSheet, MessageMenu, ReportSheet, SaveStickerSheet } from "./sheets";
+import { ConvAvatar, ConversationInfo, ConversationMenu, DeleteSheet, FavoritesSheet, ForwardSheet, InfoSheet, MessageMenu, ReportSheet, StickerSheet } from "./sheets";
 
 const PAGE = 50;
 const TYPING_TTL = 5000;
@@ -99,7 +99,7 @@ export function Conversation({ header: initialHeader, initial, hasMore: initialH
   const [attachFiles, setAttachFiles] = useState<{ files: File[]; source: Source } | null>(null);
   const [viewer, setViewer] = useState<string | null>(null);
   const jobs = useRef(new Map<string, Job>());
-  const [saveSticker, setSaveSticker] = useState<string | null>(null);
+  const [stickerMsg, setStickerMsg] = useState<ChatMessage | null>(null);
 
   // Sair da conversa (ou o app ir para o fundo): nenhum áudio continua tocando (RF-15).
   useEffect(() => {
@@ -557,7 +557,7 @@ export function Conversation({ header: initialHeader, initial, hasMore: initialH
     [id, fail, deliverMedia],
   );
 
-  const openMedia = useCallback((m: ChatMessage) => setViewer(m.id), []);
+  const openMedia = useCallback((m: ChatMessage) => (m.kind === "STICKER" ? setStickerMsg(m) : setViewer(m.id)), []);
 
   const cancelUpload = useCallback((m: ChatMessage) => {
     const job = m.client_id ? jobs.current.get(m.client_id) : undefined;
@@ -1043,16 +1043,9 @@ export function Conversation({ header: initialHeader, initial, hasMore: initialH
           const name = meta.name ?? `braets-${m.id.slice(0, 8)}.${path.split(".").pop() ?? "bin"}`;
           void downloadFile("chat", path, name).catch((e: Error) => toast(e.message, "erro"));
         }}
-        onStickerFavorite={async (m) => {
-          const sid = (m.metadata as { sticker_id?: string } | null)?.sticker_id;
-          if (!sid) return;
-          const { data, error } = await supabaseBrowser().rpc("toggle_sticker_favorite", { p_id: sid });
-          if (error) return toast(errorMessage(error), "erro");
-          toast(data ? "Figurinha nas suas favoritas" : "Figurinha tirada das favoritas");
-        }}
-        onStickerSave={(m) => setSaveSticker((m.metadata as { sticker_id?: string } | null)?.sticker_id ?? null)}
+        onStickerSave={setStickerMsg}
       />
-      <SaveStickerSheet stickerId={saveSticker} onClose={() => setSaveSticker(null)} />
+      <StickerSheet m={stickerMsg} onClose={() => setStickerMsg(null)} />
       <DeleteSheet m={sheet?.kind === "delete" ? sheet.m : null} meId={me.id} isAdmin={header.is_admin} onClose={() => setSheet(null)} onDelete={removeMessage} />
       <ForwardSheet m={sheet?.kind === "forward" ? sheet.m : null} currentId={id} onClose={() => setSheet(null)} />
       <InfoSheet m={sheet?.kind === "info" ? sheet.m : null} showRead={showRead} onClose={() => setSheet(null)} />

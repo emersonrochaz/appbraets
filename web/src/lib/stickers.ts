@@ -6,6 +6,7 @@ export type Sticker = StickerData & {
   has_audio: boolean;
   animated: boolean;
   emojis: string | null;
+  label?: string | null;
   version: number;
   mine: boolean;
   position: number;
