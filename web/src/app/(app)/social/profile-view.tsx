@@ -15,7 +15,7 @@ import { Ring } from "./stories/stories-tray";
 import {
   BlockButton,
   FriendButton,
-  GiftOwnerMenu,
+  GiftReceived,
   ProfileCounters,
   ReportButton,
   ShareProfile,
@@ -23,7 +23,8 @@ import {
   TestimonialOwnerActions,
   WithdrawTestimonial,
 } from "./profile-client";
-import { SendGift, VisitTracker, WriteTestimonial } from "./social-client";
+import { VisitTracker, WriteTestimonial } from "./social-client";
+import { GiftArt, RarityTag } from "@/components/gift-art";
 
 export type ProfileTab = "publicacoes" | "presentes" | "depoimentos";
 
@@ -36,7 +37,10 @@ type GiftRow = {
   message: string | null;
   is_favorite: boolean;
   is_hidden: boolean;
-  gifts_catalog: { name: string; emoji: string } | null;
+  name_snapshot: string | null;
+  rarity_snapshot: string | null;
+  category_snapshot: string | null;
+  gifts_catalog: { name: string; emoji: string; rarity: string | null; category: string | null; thumb_path: string | null; asset_path: string | null } | null;
   sender: { nickname: string; username: string } | null;
 };
 type TestimonialRow = { id: string; content: string; created_at: string; status: "PENDING" | "APPROVED"; author: PublicUser | null };
@@ -54,12 +58,12 @@ export async function ProfileView({ username, tab: askedTab }: { username: strin
   if (limited) tab = "publicacoes";
   const base = isMe ? "/social/eu" : `/social/perfil/${p.username}`;
 
-  const [{ data: gifts }, { data: testimonials }, { data: catalog }, { data: postRows }, { data: hlRows }] = await Promise.all([
+  const [{ data: gifts }, { data: testimonials }, { data: postRows }, { data: hlRows }] = await Promise.all([
     tab === "presentes"
       ? supabase
           .from("user_gifts")
           .select(
-            "id, sent_at, message, is_favorite, is_hidden, gifts_catalog(name, emoji), sender:users!user_gifts_sender_id_fkey(nickname, username)",
+            "id, sent_at, message, is_favorite, is_hidden, name_snapshot, rarity_snapshot, category_snapshot, gifts_catalog(name, emoji, rarity, category, thumb_path, asset_path), sender:users!user_gifts_sender_id_fkey(nickname, username)",
           )
           .eq("receiver_id", p.id)
           .order("is_favorite", { ascending: false })
@@ -73,7 +77,6 @@ export async function ProfileView({ username, tab: askedTab }: { username: strin
           .eq("target_id", p.id)
           .order("created_at", { ascending: false })
       : Promise.resolve({ data: null }),
-    isMe ? Promise.resolve({ data: [] }) : supabase.from("gifts_catalog").select("id, name, emoji, cost_points").order("cost_points"),
     tab === "publicacoes" && !limited ? supabase.rpc("profile_posts", { p_user: p.id, p_limit: 30 }) : Promise.resolve({ data: null }),
     limited ? Promise.resolve({ data: [] }) : supabase.rpc("user_highlights", { p_user: p.id }),
   ]);
@@ -175,7 +178,9 @@ export async function ProfileView({ username, tab: askedTab }: { username: strin
             {p.friendship !== "me" ? <FriendButton key={p.friendship} userId={p.id} nickname={p.nickname} state={p.friendship} /> : null}
             <div className="flex w-full gap-2">
               {p.allow_gifts ? (
-                <SendGift receiverId={p.id} receiverName={p.nickname} gifts={catalog ?? []} points={me.checkin_points} />
+                <Link href={`/social/presentes?para=${p.username}`} className={buttonClass("destaque", "md", "flex-1")}>
+                  Mandar presente
+                </Link>
               ) : null}
               {p.can_message ? (
                 <Link href={`/social/chat/${p.username}`} className={buttonClass("contorno", "md", "flex-1")}>
@@ -223,28 +228,40 @@ export async function ProfileView({ username, tab: askedTab }: { username: strin
         giftRows.length ? (
           <ul className="grid grid-cols-3 gap-2">
             {giftRows.map((g) => {
+              const name = g.name_snapshot ?? g.gifts_catalog?.name ?? "Presente";
+              const rarity = g.rarity_snapshot ?? g.gifts_catalog?.rarity ?? null;
               const card = (
-                <div className={`relative flex h-full flex-col items-center gap-1 rounded-2xl bg-uva p-2.5 text-center ${g.is_hidden ? "opacity-50" : ""}`}>
-                  {g.is_favorite ? <span className="absolute right-1.5 top-1 text-xs" aria-label="favorito">⭐</span> : null}
-                  <span className="text-3xl" aria-hidden>
-                    {g.gifts_catalog?.emoji}
-                  </span>
-                  <span className="text-xs font-bold">{g.gifts_catalog?.name}</span>
+                <div className={`relative flex h-full flex-col items-center gap-1 rounded-2xl bg-uva p-2 text-center ${g.is_hidden ? "opacity-50" : ""}`}>
+                  {g.is_favorite ? <span className="absolute right-1.5 top-1 z-[4] text-xs" aria-label="favorito">⭐</span> : null}
+                  <GiftArt src={g.gifts_catalog?.thumb_path} emoji={g.gifts_catalog?.emoji} name={name} rarity={rarity} size="full" />
+                  <span className="line-clamp-2 text-xs font-bold leading-4">{name}</span>
+                  <RarityTag rarity={rarity} />
                   <span className="w-full truncate text-xs text-texto-2">de {g.sender?.nickname ?? "alguém"}</span>
-                  {g.message ? <span className="line-clamp-3 w-full break-words text-[11px] italic text-texto-2">“{g.message}”</span> : null}
+                  {g.message ? <span className="line-clamp-2 w-full break-words text-[11px] italic text-texto-2">“{g.message}”</span> : null}
                   <span className="text-[11px] text-texto-3">{onDate(g.sent_at).replace(/^em /, "")}</span>
                   {g.is_hidden ? <span className="text-[11px] text-texto-3">escondido</span> : null}
                 </div>
               );
               return (
                 <li key={g.id}>
-                  {isMe ? (
-                    <GiftOwnerMenu id={g.id} favorite={g.is_favorite} hidden={g.is_hidden}>
-                      {card}
-                    </GiftOwnerMenu>
-                  ) : (
-                    card
-                  )}
+                  <GiftReceived
+                    owner={isMe}
+                    gift={{
+                      id: g.id,
+                      name,
+                      emoji: g.gifts_catalog?.emoji ?? null,
+                      rarity,
+                      category: g.category_snapshot ?? g.gifts_catalog?.category ?? null,
+                      image: g.gifts_catalog?.asset_path ?? g.gifts_catalog?.thumb_path ?? null,
+                      sent_at: g.sent_at,
+                      message: g.message,
+                      is_favorite: g.is_favorite,
+                      is_hidden: g.is_hidden,
+                      sender: g.sender,
+                    }}
+                  >
+                    {card}
+                  </GiftReceived>
                 </li>
               );
             })}

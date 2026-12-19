@@ -5,6 +5,8 @@ import { useState, type ReactNode } from "react";
 import { Confirm, errorMessage, Sheet, useToast } from "@/components/overlay";
 import { Avatar, Button, Field, inputClass, RoleBadge, Spinner, textareaClass } from "@/components/ui";
 import { dateTime } from "@/lib/format";
+import { GiftArt, RarityTag } from "@/components/gift-art";
+import { CATEGORY_LABEL } from "@/lib/gifts";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { AVAILABILITY_COLOR, AVAILABILITY_LABEL, type Role, type ShownAvailability } from "@/lib/types";
 import { fire } from "@/lib/supabase/fire";
@@ -367,6 +369,7 @@ const REPORT_TITLE = {
   POST: "Denunciar publicação",
   COMMENT: "Denunciar comentário",
   MESSAGE: "Denunciar mensagem",
+  GIFT: "Denunciar presente",
 } as const;
 
 export function ReportButton({
@@ -375,7 +378,7 @@ export function ReportButton({
   label = "Denunciar",
   className,
 }: {
-  type: "USER" | "TESTIMONIAL" | "POST" | "COMMENT" | "MESSAGE";
+  type: keyof typeof REPORT_TITLE;
   targetId: string;
   label?: string;
   className?: string;
@@ -526,32 +529,83 @@ export function WithdrawTestimonial({ id }: { id: string }) {
 
 // ---------------------------------------------------------------- Presentes (RF-08)
 
-export function GiftOwnerMenu({ id, favorite, hidden, children }: { id: string; favorite: boolean; hidden: boolean; children: ReactNode }) {
+export type ReceivedGift = {
+  id: string;
+  name: string;
+  emoji: string | null;
+  rarity: string | null;
+  category: string | null;
+  image: string | null;
+  sent_at: string;
+  message: string | null;
+  is_favorite: boolean;
+  is_hidden: boolean;
+  sender: { nickname: string; username: string } | null;
+};
+
+/** Presente recebido: toque abre o detalhe; quem recebeu favorita, esconde, mostra no chat ou denuncia. */
+export function GiftReceived({ gift: g, owner, children }: { gift: ReceivedGift; owner: boolean; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState<string | null>(null);
   const { router, toast } = useRefreshing();
   const set = async (key: string, fav: boolean | null, hid: boolean | null, msg: string) => {
     setLoading(key);
-    const { error } = await supabaseBrowser().rpc("set_gift_flags", { p_id: id, p_favorite: fav, p_hidden: hid });
+    const { error } = await supabaseBrowser().rpc("set_gift_flags", { p_id: g.id, p_favorite: fav, p_hidden: hid });
     setLoading(null);
     if (error) return toast(errorMessage(error), "erro");
     setOpen(false);
     toast(msg);
     router.refresh();
   };
+  const share = async () => {
+    setLoading("chat");
+    const { data, error } = await supabaseBrowser().rpc("share_gift_card", { p_user_gift: g.id, p_client_id: crypto.randomUUID() });
+    setLoading(null);
+    if (error) return toast(errorMessage(error), "erro");
+    router.push(`/social/chat/c/${data as string}`);
+  };
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} className="w-full text-left">
         {children}
       </button>
-      <Sheet open={open} onClose={() => setOpen(false)} title="Presente">
-        <Button variant="fantasma" loading={loading === "fav"} onClick={() => set("fav", !favorite, null, favorite ? "Tirado dos favoritos" : "Marcado como favorito")}>
-          {favorite ? "Tirar dos favoritos" : "Marcar como favorito ⭐"}
-        </Button>
-        <Button variant="fantasma" loading={loading === "hid"} onClick={() => set("hid", null, !hidden, hidden ? "O presente voltou para a vitrine" : "O presente ficou escondido")}>
-          {hidden ? "Mostrar na vitrine" : "Esconder da vitrine"}
-        </Button>
-        <p className="text-sm text-texto-3">Presentes escondidos só aparecem para você e para quem mandou.</p>
+      <Sheet open={open} onClose={() => setOpen(false)} title={g.name}>
+        <div className="mx-auto w-40">
+          {open ? <GiftArt src={g.image} emoji={g.emoji} name={g.name} rarity={g.rarity} size="full" enter /> : null}
+        </div>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          {g.category ? <span className="text-xs text-texto-2">{CATEGORY_LABEL[g.category as keyof typeof CATEGORY_LABEL] ?? ""}</span> : null}
+          <RarityTag rarity={g.rarity} />
+        </div>
+        <p className="text-center text-sm text-texto-2">
+          De{" "}
+          {g.sender ? (
+            <Link href={`/social/perfil/${g.sender.username}`} className="font-bold">
+              {g.sender.nickname}
+            </Link>
+          ) : (
+            "alguém"
+          )}{" "}
+          · {dateTime(g.sent_at)}
+        </p>
+        {g.message ? <p className="rounded-xl bg-uva-clara p-3 text-center italic">“{g.message}”</p> : null}
+        {owner ? (
+          <>
+            <Button variant="fantasma" loading={loading === "fav"} onClick={() => set("fav", !g.is_favorite, null, g.is_favorite ? "Tirado dos favoritos" : "Marcado como favorito")}>
+              {g.is_favorite ? "Tirar dos favoritos" : "Marcar como favorito ⭐"}
+            </Button>
+            <Button variant="fantasma" loading={loading === "hid"} onClick={() => set("hid", null, !g.is_hidden, g.is_hidden ? "O presente voltou para a vitrine" : "O presente ficou escondido")}>
+              {g.is_hidden ? "Mostrar na vitrine" : "Esconder da vitrine"}
+            </Button>
+            {g.sender ? (
+              <Button variant="fantasma" loading={loading === "chat"} onClick={share}>
+                Mostrar no chat com {g.sender.nickname}
+              </Button>
+            ) : null}
+            <p className="text-sm text-texto-3">Presentes escondidos só aparecem para você e para quem mandou.</p>
+            <ReportButton type="GIFT" targetId={g.id} label="Denunciar este presente" className="text-sm text-texto-3" />
+          </>
+        ) : null}
       </Sheet>
     </>
   );

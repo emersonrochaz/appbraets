@@ -2,12 +2,12 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Countdown } from "@/components/countdown";
-import { Confirm, errorMessage, Sheet, useToast } from "@/components/overlay";
-import { Button, inputClass, Notice, Panel, textareaClass } from "@/components/ui";
+import { Confirm, errorMessage, useToast } from "@/components/overlay";
+import { Button, Notice, Panel, textareaClass } from "@/components/ui";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { fire } from "@/lib/supabase/fire";
 
-/** Check-in: +10 pontos a cada 2 horas (RN10). */
+/** Check-in: +10 pontos a cada 1 hora (RN10, Presentes 2.2). */
 export function CheckinPanel({ points, nextAt }: { points: number; nextAt: string | null }) {
   const [loading, setLoading] = useState(false);
   // Sem ler o relógio na renderização: se o horário já passou, a contagem chega a zero e libera o botão.
@@ -45,59 +45,6 @@ export function CheckinPanel({ points, nextAt }: { points: number; nextAt: strin
         </span>
       )}
     </Panel>
-  );
-}
-
-type Gift = { id: string; name: string; emoji: string; cost_points: number };
-
-/** Mandar presente (RN10): debita os pontos e o presente aparece na vitrine de quem recebe. */
-export function SendGift({ receiverId, receiverName, gifts, points }: { receiverId: string; receiverName: string; gifts: Gift[]; points: number }) {
-  const [open, setOpen] = useState(false);
-  const [sending, setSending] = useState<string | null>(null);
-  const [message, setMessage] = useState("");
-  const toast = useToast();
-  const router = useRouter();
-
-  const send = async (g: Gift) => {
-    setSending(g.id);
-    const { error } = await supabaseBrowser().rpc("send_gift", { p_receiver: receiverId, p_gift: g.id, p_message: message });
-    setSending(null);
-    if (error) return toast(errorMessage(error), "erro");
-    toast(`${g.name} enviado para ${receiverName}`);
-    setMessage("");
-    setOpen(false);
-    router.refresh();
-  };
-
-  return (
-    <>
-      <Button variant="destaque" size="md" className="flex-1" onClick={() => setOpen(true)}>
-        Mandar presente
-      </Button>
-      <Sheet open={open} onClose={() => setOpen(false)} title={`Presente para ${receiverName}`}>
-        <p className="text-texto-2">Você tem {points} pontos. Faça check-in a cada 2 horas para ganhar mais.</p>
-        <label className="flex flex-col gap-1.5">
-          <span className="text-sm font-semibold text-texto-2">Mensagem (opcional)</span>
-          <input value={message} maxLength={140} onChange={(e) => setMessage(e.target.value)} placeholder="Escreva um recado curto" className={inputClass} />
-        </label>
-        <ul className="grid grid-cols-2 gap-2">
-          {gifts.map((g) => (
-            <li key={g.id}>
-              <button
-                type="button"
-                disabled={g.cost_points > points || sending !== null}
-                onClick={() => send(g)}
-                className="flex w-full flex-col items-center gap-1 rounded-2xl bg-uva-clara p-3 disabled:opacity-40"
-              >
-                <span className="text-3xl" aria-hidden>{g.emoji}</span>
-                <span className="font-bold">{g.name}</span>
-                <span className="text-sm text-sol">{sending === g.id ? "Enviando…" : `${g.cost_points} pontos`}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </Sheet>
-    </>
   );
 }
 

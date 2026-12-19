@@ -737,6 +737,13 @@ export function ReplyThumb({
       ? meta.files?.[1]
       : meta.files?.[0];
   const remote = useSignedUrl("chat", path ?? null);
+  if (kind === "GIFT") {
+    const g = metadata as { thumb?: string; name?: string } | null;
+    return g?.thumb?.startsWith("/") ? (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={g.thumb} alt="" aria-hidden width={size} height={size} className="shrink-0 rounded-md object-contain" />
+    ) : null;
+  }
   if (kind === "STICKER" && meta.image) {
     return (
       <span className="shrink-0" aria-hidden>

@@ -35,6 +35,7 @@ export function Composer({
   onGif,
   voiceMaxSeconds,
   onPoll,
+  onGift,
   members = [],
 }: {
   conversationId: string;
@@ -53,6 +54,7 @@ export function Composer({
   voiceMaxSeconds: number;
   /** Abre a criação de enquete. */
   onPoll?: () => void;
+  onGift?: () => void;
   /** Integrantes do grupo para sugerir ao digitar @ (vazio na conversa privada). */
   members?: GroupMember[];
 }) {
@@ -193,8 +195,9 @@ export function Composer({
     });
   };
 
-  const openPicker = (key: "media" | "camera" | "video" | "doc" | "audio" | "poll") => {
+  const openPicker = (key: "media" | "camera" | "video" | "doc" | "audio" | "poll" | "gift") => {
     if (key === "poll") return onPoll?.();
+    if (key === "gift") return onGift?.();
     ({ media: pickMedia, camera: pickCamera, video: pickVideo, doc: pickDoc, audio: pickAudio })[key].current?.click();
   };
 
@@ -253,6 +256,7 @@ export function Composer({
               ["📄", "Documento", "doc"],
               ["🎵", "Áudio", "audio"],
               ...(onPoll ? ([["📊", "Enquete", "poll"]] as const) : []),
+              ...(onGift ? ([["🎁", "Presente", "gift"]] as const) : []),
             ] as const
           ).map(([icon, label, key]) => (
             <button

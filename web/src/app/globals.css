@@ -129,3 +129,121 @@ a {
   border-radius: 4px;
   padding: 0 2px;
 }
+
+/* Presentes 2.2: efeitos de raridade (separados da arte; desligados com movimento reduzido). */
+.gift-art {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 2px solid var(--rar, #9ca3af);
+  background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--rar, #9ca3af) 26%, transparent), transparent 70%), var(--color-uva-clara);
+}
+.gift-art > img {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.gift-art::before,
+.gift-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.gift-fx-INCOMUM {
+  box-shadow: 0 0 10px color-mix(in srgb, var(--rar) 55%, transparent);
+}
+.gift-fx-RARO::after {
+  z-index: 2;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.4) 50%, transparent 65%);
+  transform: translateX(-120%);
+}
+.gift-fx-EPICO {
+  box-shadow: 0 0 14px color-mix(in srgb, var(--rar) 60%, transparent);
+}
+.gift-fx-EPICO::before {
+  z-index: 2;
+  background-image: radial-gradient(circle, #fff 0 1.5px, transparent 2px), radial-gradient(circle, #e9d5ff 0 1.5px, transparent 2px),
+    radial-gradient(circle, #fff 0 1px, transparent 1.5px);
+  background-size: 38px 46px, 53px 61px, 29px 37px;
+  background-position: 5px 9px, 21px 3px, 13px 19px;
+  opacity: 0.75;
+}
+.gift-fx-LENDARIO {
+  box-shadow: 0 0 18px color-mix(in srgb, var(--rar) 70%, transparent);
+}
+.gift-fx-LENDARIO::before {
+  z-index: 0;
+  inset: -40%;
+  background: conic-gradient(from 0deg, transparent 0 10%, rgba(234, 179, 8, 0.35) 12% 16%, transparent 18% 35%, rgba(255, 236, 160, 0.3) 37% 41%,
+      transparent 43% 60%, rgba(234, 179, 8, 0.35) 62% 66%, transparent 68% 85%, rgba(255, 236, 160, 0.3) 87% 91%, transparent 93%);
+}
+.gift-fx-LENDARIO::after {
+  z-index: 2;
+  background-image: radial-gradient(circle, #fff7cc 0 1.5px, transparent 2px), radial-gradient(circle, #fde68a 0 1px, transparent 1.5px);
+  background-size: 41px 53px, 31px 43px;
+  opacity: 0.85;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gift-fx-INCOMUM {
+    animation: gift-glow 2.6s ease-in-out infinite;
+  }
+  .gift-fx-RARO.gift-enter {
+    animation: gift-pop 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  }
+  .gift-fx-RARO::after {
+    animation: gift-shine 3.2s ease-in-out infinite;
+  }
+  .gift-fx-EPICO::before {
+    animation: gift-rise 4s linear infinite;
+  }
+  .gift-fx-EPICO.gift-enter,
+  .gift-fx-LENDARIO.gift-enter {
+    animation: gift-pop 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  }
+  .gift-fx-LENDARIO::before {
+    animation: gift-spin 9s linear infinite;
+  }
+  .gift-fx-LENDARIO::after {
+    animation: gift-rise 5s linear infinite, gift-twinkle 1.8s ease-in-out infinite;
+  }
+}
+@keyframes gift-glow {
+  50% {
+    box-shadow: 0 0 20px color-mix(in srgb, var(--rar) 80%, transparent);
+  }
+}
+@keyframes gift-pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+@keyframes gift-shine {
+  0%,
+  55% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(120%);
+  }
+}
+@keyframes gift-rise {
+  to {
+    background-position: 5px -37px, 21px -58px, 13px -18px;
+  }
+}
+@keyframes gift-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes gift-twinkle {
+  50% {
+    opacity: 0.4;
+  }
+}

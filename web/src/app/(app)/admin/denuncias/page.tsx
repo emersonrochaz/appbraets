@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Denúncias" };
 type Report = {
   id: string;
   target_id: string;
-  target_type: "USER" | "TESTIMONIAL" | "POST" | "COMMENT" | "MESSAGE";
+  target_type: "USER" | "TESTIMONIAL" | "POST" | "COMMENT" | "MESSAGE" | "GIFT";
   snapshot: string | null;
   reason: string;
   status: "OPEN" | "RESOLVED" | "DISMISSED";
@@ -34,6 +34,7 @@ const TYPE_LABEL: Record<Report["target_type"], string> = {
   POST: "Publicação",
   COMMENT: "Comentário",
   MESSAGE: "Mensagem do chat",
+  GIFT: "Presente (mensagem)",
 };
 
 /** Denúncias da Social: o Líder, os Admins e o Moderador SC analisam. */

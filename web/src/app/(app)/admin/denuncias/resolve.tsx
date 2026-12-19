@@ -6,7 +6,7 @@ import { Button, Field, textareaClass } from "@/components/ui";
 import { resolveReport } from "./actions";
 
 /** Encerrar uma denúncia: resolver (e, se for depoimento, remover) ou arquivar sem ação. */
-const REMOVE_LABEL = { TESTIMONIAL: "Remover o depoimento", POST: "Remover a publicação", COMMENT: "Remover o comentário", MESSAGE: "Apagar a mensagem para todos" } as const;
+const REMOVE_LABEL = { TESTIMONIAL: "Remover o depoimento", POST: "Remover a publicação", COMMENT: "Remover o comentário", MESSAGE: "Apagar a mensagem para todos", GIFT: "Esconder o presente e apagar o recado" } as const;
 
 export function ResolveReport({ id, removable }: { id: string; removable: keyof typeof REMOVE_LABEL | null }) {
   const [open, setOpen] = useState(false);

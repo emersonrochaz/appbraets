@@ -6,6 +6,7 @@ import { hourMinute, URL_RE, type ChatMessage, type LinkPreview, type Receipt } 
 import { ROLE_COLOR, ROLE_LABEL } from "@/lib/types";
 import { MediaBody, ReplyThumb, StickerBody } from "./media";
 import { PollBody } from "./polls";
+import { GiftBody } from "./gift-card";
 
 const LONG_PRESS = 450;
 const SWIPE = 64;
@@ -279,6 +280,8 @@ export const Bubble = memo(function Bubble({ m, mine, group, firstOfRun, lastOfR
                 <RichText text={m.content ?? ""} />
               </p>
             </>
+          ) : m.kind === "GIFT" ? (
+            <GiftBody m={m} mine={mine} />
           ) : m.kind === "POLL" && onPollVote && onPollClose ? (
             <PollBody m={m} mine={mine} canClose={mine || !!isAdmin} onVote={onPollVote} onClose={onPollClose} />
           ) : sticker ? (
@@ -341,7 +344,9 @@ export const Bubble = memo(function Bubble({ m, mine, group, firstOfRun, lastOfR
 /** Texto curto de uma mensagem citada: o texto, ou o tipo (com o nome da figurinha). */
 export function quoteText(q: { kind: ChatMessage["kind"]; content: string | null; metadata?: unknown }) {
   if (q.content) return q.content;
-  const label = q.kind === "STICKER" ? (q.metadata as { label?: string } | null)?.label : null;
+  const meta = q.metadata as { label?: string; name?: string } | null | undefined;
+  if (q.kind === "GIFT" && meta?.name) return `🎁 Presente · ${meta.name}`;
+  const label = q.kind === "STICKER" ? meta?.label : null;
   return label ? `Figurinha · ${label}` : previewKind(q.kind);
 }
 
@@ -356,6 +361,7 @@ export function previewKind(kind: ChatMessage["kind"]) {
       GIF: "GIF",
       STICKER: "Figurinha",
       POLL: "📊 Enquete",
+      GIFT: "🎁 Presente",
       SYSTEM: "",
     } as const
   )[kind];

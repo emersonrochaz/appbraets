@@ -222,10 +222,19 @@ Aplicação social e operacional para organizar um clã no jogo **Sunday City**.
 **RN10 — Check-in e presentes**
 - Cada check-in soma **10 pontos** em `checkin_points`.
 - Vale para todos os cargos, inclusive `WAITLIST` (o convidado precisa de pontos para mandar presentes).
-- **1 check-in a cada 2 horas**, contadas a partir do último → no máximo **12 check-ins (120 pontos) em 24 horas**.
+- **1 check-in a cada 60 minutos** pelo relógio do servidor (Presentes 2.2; antes eram 2 horas). Os pontos por check-in continuam 10.
 - O botão mostra quanto tempo falta para o próximo check-in.
 - Pontos trocados por presentes virtuais enviados a outros usuários.
-- Presente mais barato do catálogo inicial: **10 pontos**. Ao enviar, debita do remetente e o item aparece na vitrine do destinatário.
+
+**RN10b — Bræts Gifts 2.2** *(PDF `Braets_Gifts_2.2_Atualizado.pdf`; migration 0020)*
+- Catálogo de **80 presentes** com código estável (`AMI-01`…`CAS-20`): 4 classes × 20 — Amizade (roxo), Se conhecendo (rosa), Namoro (vermelho) e Casamento (dourado) —, 4 por raridade em cada classe.
+- Raridade define cor, efeito e preço fixo: **Comum 50**, **Incomum 120**, **Raro 300**, **Épico 750**, **Lendário 1500** pontos. Efeitos na tela, separados da arte e desligados com "reduzir movimento": Comum estático, Incomum brilho suave, Raro entrada + reflexo, Épico partículas, Lendário cena especial. Sons: ainda não.
+- **Casamento bloqueado**: aparece com cadeado e "Em breve", sem preço; o banco recusa o envio (`enabled = false`, `purchase_mode = REAL_MONEY_FUTURE`). Será pago com dinheiro real no futuro.
+- Loja em `/social/presentes` (aberta pelo perfil ou pelo 🎁 do chat privado): destinatário, filtros por classe/raridade/disponibilidade, busca, ordem por preço/nome/novidades, detalhe com arte, preço, efeito e saldo, recado opcional (140), confirmação com Voltar e recibo. O saldo só muda depois da resposta do servidor. Aba Enviados.
+- Servidor valida tudo (login, destinatário ativo e fora da Lista de Espera, bloqueio, "receber presentes", disponibilidade, saldo, preço do catálogo — nunca o do aparelho), debita na mesma transação com trava na linha do remetente e **chave de idempotência** (repetir após queda de rede não cobra de novo), limita 10 envios por minuto e grava no recibo o retrato de nome, preço, raridade e classe. Extrato em `points_ledger`.
+- Recibos não são editados (só favorito, escondido e, por denúncia, o recado); mudanças do catálogo ficam em `gift_catalog_changes`. Os 6 presentes antigos saíram da loja e continuam nos perfis.
+- Perfil: arte, raridade, quem mandou, data e recado; o dono favorita, esconde, mostra no chat ou denuncia. Escondidos só para o dono e quem mandou.
+- Chat: cartão do presente (`kind = GIFT`) com detalhes, enviado por quem mandou ou recebeu, sem nova cobrança. Quem recebe é avisado uma vez (notificação GIFT).
 
 **RN16 — Chat (Bræts Chat 2.0)** *(PDF `Braets_Chat_2.0.pdf`; migrations 0009–0011)*
 - Todos os usuários da Aba Social, inclusive `WAITLIST`, podem usar o chat.
@@ -250,8 +259,9 @@ Aplicação social e operacional para organizar um clã no jogo **Sunday City**.
 - **CA-10f** B curte duas vezes a mesma publicação de A → A recebe uma notificação só.
 - **CA-11** A escreve depoimento para B → só aparece para os outros depois que B aceitar.
 - **CA-11b** B apaga um depoimento recebido → some do perfil. O autor, o Líder, Admin e Moderador não veem a opção de apagar.
-- **CA-12** Após um check-in (+10 pts), usuário envia presente de 10 pts; saldo −10 e presente aparece no perfil do destinatário.
-- **CA-12b** Novo check-in antes de completar 2 horas do anterior → bloqueado; com 2 horas ou mais → liberado (+10 pts).
+- **CA-12** Usuário com 900 pts envia um presente Épico (750); saldo 150 e o presente aparece no perfil do destinatário. Mesmo pedido repetido (mesma chave) → nada é cobrado de novo.
+- **CA-12a** Presente de Casamento pela tela ou direto pela API → recusado.
+- **CA-12b** Novo check-in antes de completar 60 minutos do anterior → bloqueado; com 60 minutos ou mais → liberado (+10 pts).
 - **CA-12c** Usuário `WAITLIST` faz check-in e recebe 10 pontos.
 - **CA-26** Usuário nascido no mês atual aparece na lista de aniversariantes, só com dia e mês; nascido em outro mês, não aparece.
 - **CA-27** Mensagem enviada na sala geral aparece para todos os conectados sem recarregar a página.
@@ -665,7 +675,7 @@ if (resposta.stop_reason === "refusal" || !resposta.parsed_output) {
 
 | # | Ponto | Decisão |
 |---|---|---|
-| R1 | Check-in | **10 pontos** por check-in, **1 a cada 2 horas** (máx. 12 em 24 h) |
+| R1 | Check-in | **10 pontos** por check-in, **1 a cada 60 minutos** (Presentes 2.2) |
 | R2 | `events.description` | Obrigatória na regra e no banco |
 | R3 | Datas ausentes | `testimonials.created_at`, `user_gifts.sent_at`, `cycle_boxes.created_at` |
 | R4 | Cadastro | Nome, data de nascimento, nome de usuário, e-mail, senha, nickname e tag do jogo |

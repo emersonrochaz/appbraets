@@ -1004,6 +1004,11 @@ export function Conversation({ header: initialHeader, initial, hasMore: initialH
                 onGif={sendGif}
                 voiceMaxSeconds={limits.voice_max_seconds}
                 onPoll={() => setPollOpen(true)}
+                onGift={
+                  header.kind === "DIRECT" && header.partner
+                    ? () => router.push(`/social/presentes?para=${header.partner!.username}&conversa=${id}`)
+                    : undefined
+                }
                 members={members ?? []}
               />
             ) : (
