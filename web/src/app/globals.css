@@ -50,8 +50,12 @@ body {
   outline-offset: 2px;
 }
 
-a {
-  color: var(--color-lilas);
+/* Na camada base: a cor padrão dos links perde para as classes de cor (text-*) de cada link.
+   Fora da camada, ela vencia as classes e deixava, por exemplo, texto lilás sobre botão roxo. */
+@layer base {
+  a {
+    color: var(--color-lilas);
+  }
 }
 
 .tabular {

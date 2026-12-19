@@ -63,7 +63,7 @@ export default async function FeedPage({ searchParams }: PageProps<"/social">) {
             key={t.href}
             href={t.href}
             aria-current={t.active ? "page" : undefined}
-            className={`rounded-full px-4 py-1.5 text-sm font-bold no-underline ${t.active ? "bg-lilas text-tinta" : "bg-uva text-texto-2"}`}
+            className={`rounded-full px-4 py-1.5 text-sm font-bold no-underline ${t.active ? "bg-lilas text-tinta!" : "bg-uva text-texto-2!"}`}
           >
             {t.label}
           </Link>

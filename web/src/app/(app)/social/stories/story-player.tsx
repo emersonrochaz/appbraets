@@ -137,6 +137,11 @@ export function StoryPlayer({
               key={item.id}
               src={item.url}
               alt={item.caption ?? `Story de ${owner.nickname}`}
+              // A foto pode terminar de carregar antes da hidratação (cache, rede rápida): aí o onLoad
+              // não chega e o story ficaria pausado em "Carregando…". O ref confere ao montar.
+              ref={(el) => {
+                if (el?.complete) setLoaded(true);
+              }}
               onLoad={() => setLoaded(true)}
               onError={() => setLoaded(true)}
               draggable={false}
