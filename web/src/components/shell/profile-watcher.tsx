@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import type { MyProfile } from "@/lib/types";
 import { setUnreadChats } from "@/lib/unread";
+import { fire } from "@/lib/supabase/fire";
 
 /**
  * Mudança de cargo ou de acesso feita pelo Líder vale na hora (CA-17, CA-23, CA-31, CA-32):
@@ -25,7 +26,7 @@ export function ProfileWatcher({ watchKey }: { watchKey: string }) {
       busy = true;
       try {
         // Presença (RF-12): o banco só grava uma vez por minuto.
-        void supabase.rpc("touch_presence");
+        fire(supabase.rpc("touch_presence"));
         const { data } = await supabase.rpc("my_profile");
         const p = data as MyProfile | null;
         if (!p) return router.refresh();

@@ -8,6 +8,7 @@ import { dateTime } from "@/lib/format";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { HIGHLIGHT_SUGGESTIONS, type Highlight, type Role, type Story } from "@/lib/types";
 import { StoryPlayer, type PlayerItem } from "./story-player";
+import { fire } from "@/lib/supabase/fire";
 
 type Owner = { username: string; nickname: string; avatar_url: string | null; role: Role };
 type Viewer = { id: string; username: string; nickname: string; avatar_url: string | null; role: Role; viewed_at: string };
@@ -38,7 +39,7 @@ export function StoriesViewer({
 
   const onShow = useCallback(
     (item: PlayerItem) => {
-      if (!isMe) void supabaseBrowser().rpc("mark_story_viewed", { p_story: item.id });
+      if (!isMe) fire(supabaseBrowser().rpc("mark_story_viewed", { p_story: item.id }));
     },
     [isMe],
   );

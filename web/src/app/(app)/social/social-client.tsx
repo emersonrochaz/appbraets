@@ -5,6 +5,7 @@ import { Countdown } from "@/components/countdown";
 import { Confirm, errorMessage, Sheet, useToast } from "@/components/overlay";
 import { Button, inputClass, Notice, Panel, textareaClass } from "@/components/ui";
 import { supabaseBrowser } from "@/lib/supabase/browser";
+import { fire } from "@/lib/supabase/fire";
 
 /** Check-in: +10 pontos a cada 2 horas (RN10). */
 export function CheckinPanel({ points, nextAt }: { points: number; nextAt: string | null }) {
@@ -173,7 +174,7 @@ export function DeactivateSelf({ isLeader }: { isLeader: boolean }) {
 /** Registra a visita ao perfil de outra pessoa (RN08). */
 export function VisitTracker({ profileId }: { profileId: string }) {
   useEffect(() => {
-    void supabaseBrowser().rpc("visit_profile", { p_profile: profileId });
+    fire(supabaseBrowser().rpc("visit_profile", { p_profile: profileId }));
   }, [profileId]);
   return null;
 }

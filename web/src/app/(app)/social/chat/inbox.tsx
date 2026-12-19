@@ -50,7 +50,10 @@ export function Inbox({ initial, meId }: { initial: ChatListItem[]; meId: string
       .subscribe((s) => s === "SUBSCRIBED" && schedule());
     const onVis = () => document.visibilityState === "visible" && schedule();
     document.addEventListener("visibilitychange", onVis);
+    // Quem está online muda sem mensagem nova: confere a cada minuto com a tela aberta.
+    const every = setInterval(() => document.visibilityState === "visible" && schedule(), 60_000);
     return () => {
+      clearInterval(every);
       if (t) clearTimeout(t);
       document.removeEventListener("visibilitychange", onVis);
       void supabase.removeChannel(ch);

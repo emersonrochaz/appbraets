@@ -7,6 +7,7 @@ import { Avatar, Button, Field, inputClass, RoleBadge, Spinner, textareaClass } 
 import { dateTime } from "@/lib/format";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { AVAILABILITY_COLOR, AVAILABILITY_LABEL, type Role, type ShownAvailability } from "@/lib/types";
+import { fire } from "@/lib/supabase/fire";
 
 function useRefreshing() {
   const router = useRouter();
@@ -162,7 +163,7 @@ export function ProfileCounters({
     }
     setVisitors((data ?? []) as Visitor[]);
     setSeen(true);
-    void supabase.rpc("mark_visits_seen");
+    fire(supabase.rpc("mark_visits_seen"));
   };
 
   return (
