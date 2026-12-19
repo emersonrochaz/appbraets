@@ -38,6 +38,7 @@ As permissões ficam no banco (RLS e funções `security definer`), não só nas
    10. `0010_chat_midia_stickers.sql` (fotos, vídeos, documentos, voz, GIFs, Bræts Stickers+, buckets privados `chat` e `stickers`, limites configuráveis).
    11. `0011_chat_grupos_enquetes.sql` (grupos com convite, administradores, silenciar e remover, registro de moderação, enquetes, menções e prévia de links).
    13. `0013_eventos_blackjack.sql` (Eventos 2.0: histórico de mudanças de equipe e alterações em lote com detecção de conflito; só acrescenta, a reversão está no topo do arquivo).
+   14. `0014_equipes_limite.sql` (limite de 4 integrantes por equipe BlackJack, conferido no banco; não altera dados).
    12. `0012_figurinhas_oficiais.sql` (álbum "Oficiais Bræts" com 126 figurinhas em 6 pacotes, rótulo para busca e o painel da figurinha). As imagens ficam em `public/figurinhas/oficiais/` e vão junto com o app.
 3. Em **Authentication → URL Configuration**:
    - *Site URL*: o endereço do app (ex.: `https://braets.vercel.app`).

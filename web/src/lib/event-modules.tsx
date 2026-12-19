@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
 
+/** Máximo de integrantes por equipe BlackJack (o banco confere o mesmo: blackjack_team_limit()). */
+export const BLACKJACK_TEAM_LIMIT = 4;
+
 /**
  * Submódulos da Central de Eventos (Eventos 2.0). Um evento novo no futuro entra aqui: aparece
  * sozinho na Central, no menu de segurar o botão Eventos e nas abas dos eventos.

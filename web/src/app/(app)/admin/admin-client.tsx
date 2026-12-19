@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Confirm, errorMessage, Sheet, useToast } from "@/components/overlay";
 import { Button, Field, inputClass, Notice } from "@/components/ui";
+import { BLACKJACK_TEAM_LIMIT } from "@/lib/event-modules";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { deleteAccount } from "./actions";
 import { ROLE_LABEL, type ModTier, type Role } from "@/lib/types";
@@ -59,7 +60,7 @@ export function MemberMenu({
   viewerIsLeader: boolean;
   viewerPowers: boolean;
   viewerIsAdmin?: boolean;
-  groups: { id: string; name: string }[];
+  groups: { id: string; name: string; members?: number }[];
 }) {
   const [menu, setMenu] = useState(false);
   const [dialog, setDialog] = useState<Dialog>(null);
@@ -128,11 +129,14 @@ export function MemberMenu({
         <Field label="Equipe">
           <select value={group} onChange={(e) => setGroup(e.target.value)} className={inputClass}>
             <option value="">Sem equipe</option>
-            {groups.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.name}
-              </option>
-            ))}
+            {groups.map((g) => {
+              const full = g.id !== user.groupId && (g.members ?? 0) >= BLACKJACK_TEAM_LIMIT;
+              return (
+                <option key={g.id} value={g.id} disabled={full}>
+                  {g.name} ({g.members ?? 0}/{BLACKJACK_TEAM_LIMIT}){full ? " · completa" : ""}
+                </option>
+              );
+            })}
           </select>
         </Field>
         <Button loading={loading} onClick={() => done("set_user_group", { p_user: user.id, p_group: group || null }, "Equipe salva")}>
@@ -271,7 +275,8 @@ export function GroupsEditor({ groups }: { groups: { id: string; name: string; m
             <span className="flex flex-1 flex-col">
               <strong>{g.name}</strong>
               <span className="text-sm text-texto-2">
-                {g.members} {g.members === 1 ? "pessoa" : "pessoas"}
+                {g.members} de {BLACKJACK_TEAM_LIMIT} integrantes
+                {g.members >= BLACKJACK_TEAM_LIMIT ? <span className={g.members > BLACKJACK_TEAM_LIMIT ? "font-bold text-coral" : "font-bold text-sol"}> · {g.members > BLACKJACK_TEAM_LIMIT ? "acima do limite" : "completa"}</span> : null}
               </span>
             </span>
             <Button variant="fantasma" size="md" onClick={() => setEditing({ id: g.id, name: g.name })}>

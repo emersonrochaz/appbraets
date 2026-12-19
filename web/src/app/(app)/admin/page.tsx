@@ -37,6 +37,10 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const list = ((waitlist ? waiting : members) ?? []) as Row[];
   const powers = hasLeaderPowers(me);
   const canReview = powers || me.role === "ADMIN";
+  // Vagas por equipe (limite de 4): conta só membros, a Lista de Espera não ocupa vaga.
+  const teamSize = new Map<string, number>();
+  for (const u of (members ?? []) as Row[]) if (u.blackjack_group_id) teamSize.set(u.blackjack_group_id, (teamSize.get(u.blackjack_group_id) ?? 0) + 1);
+  const groupsWithSize = (groups ?? []).map((g) => ({ ...g, members: teamSize.get(g.id) ?? 0 }));
 
   return (
     <>
@@ -83,7 +87,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
                 </div>
                 {waitlist && powers ? <PromoteButton id={u.id} nickname={u.nickname} /> : null}
                 {u.id !== me.id ? (
-                  <MemberMenu user={user} viewerIsLeader={me.role === "LEADER"} viewerPowers={powers} viewerIsAdmin={me.role === "ADMIN"} groups={groups ?? []} />
+                  <MemberMenu user={user} viewerIsLeader={me.role === "LEADER"} viewerPowers={powers} viewerIsAdmin={me.role === "ADMIN"} groups={groupsWithSize} />
                 ) : null}
               </li>
             );

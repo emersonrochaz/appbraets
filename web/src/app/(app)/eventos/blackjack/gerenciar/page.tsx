@@ -15,7 +15,7 @@ export default async function GerenciarPage() {
   const supabase = await createClient();
   const [{ data: groups }, { data: users }] = await Promise.all([
     supabase.from("blackjack_groups").select("id, name").order("name"),
-    supabase.from("users").select("blackjack_group_id").not("blackjack_group_id", "is", null),
+    supabase.from("users").select("blackjack_group_id").not("blackjack_group_id", "is", null).neq("role", "WAITLIST"),
   ]);
   const count = new Map<string, number>();
   for (const u of users ?? []) count.set(u.blackjack_group_id as string, (count.get(u.blackjack_group_id as string) ?? 0) + 1);

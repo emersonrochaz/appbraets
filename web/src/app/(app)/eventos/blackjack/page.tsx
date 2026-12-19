@@ -3,6 +3,7 @@ import Link from "next/link";
 import { TopBar } from "@/components/shell/top-bar";
 import { Avatar, Empty, Panel, RoleBadge } from "@/components/ui";
 import { requireMember } from "@/lib/session";
+import { BLACKJACK_TEAM_LIMIT } from "@/lib/event-modules";
 import { createClient } from "@/lib/supabase/server";
 import { isStaffProfile, type Role } from "@/lib/types";
 import { EventTabs } from "../event-tabs";
@@ -24,6 +25,7 @@ export default async function BlackJackPage() {
           .select("id, username, nickname, avatar_url, role")
           .eq("blackjack_group_id", groupId)
           .eq("is_active", true)
+          .neq("role", "WAITLIST")
           .order("nickname")
       : Promise.resolve({ data: [] as Member[] }),
     supabase.from("blackjack_groups").select("id").limit(1),
@@ -52,7 +54,7 @@ export default async function BlackJackPage() {
               <strong className="font-display text-2xl">{profile.group_name}</strong>
             </span>
             <span className="text-sm text-texto-2">
-              {list.length} {list.length === 1 ? "integrante" : "integrantes"}
+              {list.length} de {BLACKJACK_TEAM_LIMIT} integrantes
             </span>
           </div>
           <ul className="flex flex-col">

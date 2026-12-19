@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { errorMessage, Sheet, useToast } from "@/components/overlay";
 import { Avatar, Button, inputClass, Notice, Spinner } from "@/components/ui";
+import { BLACKJACK_TEAM_LIMIT as LIMIT } from "@/lib/event-modules";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import type { Role } from "@/lib/types";
 
@@ -237,6 +238,13 @@ export function Planner({ teamsVersion }: { teamsVersion: string }) {
   }
 
   const focusTeam = filter.startsWith("g:") ? filter.slice(2) : null;
+  const projOf = (g: string) => counts.projected.get(g) ?? 0;
+  const slotsLabel = (n: number) => (n > LIMIT ? "acima do limite" : n === LIMIT ? "completa" : `${LIMIT - n} ${LIMIT - n === 1 ? "vaga" : "vagas"}`);
+  // Equipes que recebem gente no rascunho e passariam de 4 (o banco também recusa).
+  const incoming = new Set(changes.map((c) => c.to).filter((t): t is string => t !== null));
+  const overTeams = data.teams.filter((t) => incoming.has(t.id) && projOf(t.id) > LIMIT);
+  const addFree = addTo ? LIMIT - projOf(addTo) : 0;
+  const addCount = addTo ? selectedPeople.filter((p) => effective(p) !== addTo).length : 0;
   const withTeam = data.people.length - (counts.projected.get(null) ?? 0);
   const filters: { id: Filter; label: string }[] = [
     { id: "all", label: `Todos ${data.people.length}` },
@@ -274,14 +282,15 @@ export function Planner({ teamsVersion }: { teamsVersion: string }) {
                   >
                     <strong className="w-full truncate">{t.name}</strong>
                     <span className="text-sm text-texto-2">
-                      {now} {now === 1 ? "integrante" : "integrantes"}
+                      {now} de {LIMIT}
                       {proj !== now ? (
-                        <span className="font-bold text-sol">
+                        <span className={`font-bold ${proj > LIMIT ? "text-coral" : "text-sol"}`}>
                           {" "}
                           → {proj}
                         </span>
                       ) : null}
                     </span>
+                    <span className={`text-xs font-bold ${proj > LIMIT ? "text-coral" : proj === LIMIT ? "text-sol" : "text-texto-3"}`}>{slotsLabel(proj)}</span>
                   </button>
                 </li>
               );
@@ -297,6 +306,7 @@ export function Planner({ teamsVersion }: { teamsVersion: string }) {
           <div className="grid grid-cols-3 gap-2">
             <Button
               size="md"
+              disabled={projOf(focusTeam) >= LIMIT}
               onClick={() => {
                 setAddTo(focusTeam);
                 setFilter("none");
@@ -312,13 +322,17 @@ export function Planner({ teamsVersion }: { teamsVersion: string }) {
               Remover
             </Button>
           </div>
-          <span className="text-xs text-texto-3">Marque os integrantes abaixo para transferir ou remover.</span>
+          <span className="text-xs text-texto-3">
+            {projOf(focusTeam) >= LIMIT
+              ? `Equipe ${slotsLabel(projOf(focusTeam))} (limite de ${LIMIT}). Para pôr alguém, tire ou transfira um integrante antes.`
+              : "Marque os integrantes abaixo para transferir ou remover."}
+          </span>
         </div>
       ) : null}
       {addTo ? (
         <div className="flex items-center justify-between gap-2 rounded-2xl bg-roxo/30 p-3">
           <span className="text-sm">
-            Adicionando à equipe <strong>{nameOf(addTo)}</strong>: marque quem vai entrar.
+            Adicionando à equipe <strong>{nameOf(addTo)}</strong>: marque quem vai entrar ({addFree > 0 ? `${addFree} ${addFree === 1 ? "vaga" : "vagas"}` : "sem vagas"}).
           </span>
           <Button
             size="md"
@@ -442,8 +456,8 @@ export function Planner({ teamsVersion }: { teamsVersion: string }) {
                 <strong>{selected.size}</strong> {selected.size === 1 ? "selecionado" : "selecionados"}
               </span>
               {addTo ? (
-                <Button size="md" onClick={() => plan([...selected], addTo)}>
-                  Adicionar a {nameOf(addTo)}
+                <Button size="md" disabled={addCount > addFree} onClick={() => plan([...selected], addTo)}>
+                  {addCount > addFree ? `Só ${addFree === 1 ? "cabe 1" : `cabem ${Math.max(addFree, 0)}`} em ${nameOf(addTo)}` : `Adicionar a ${nameOf(addTo)}`}
                 </Button>
               ) : (
                 <div className="grid grid-cols-2 gap-2">
@@ -502,11 +516,12 @@ export function Planner({ teamsVersion }: { teamsVersion: string }) {
             const already = selectedPeople.filter((p) => effective(p) === t.id).length;
             const proj = counts.projected.get(t.id) ?? 0;
             const after = proj + selectedPeople.length - already;
+            const full = after > LIMIT && after > proj;
             return (
               <li key={t.id}>
                 <button
                   type="button"
-                  disabled={already === selectedPeople.length}
+                  disabled={already === selectedPeople.length || full}
                   onClick={() => {
                     plan(selectedPeople.map((p) => p.id), t.id);
                     setSheet(null);
@@ -515,7 +530,13 @@ export function Planner({ teamsVersion }: { teamsVersion: string }) {
                 >
                   <strong>{t.name}</strong>
                   <span className="text-sm text-texto-2">
-                    {already === selectedPeople.length ? "já estão nela" : `${proj} → ${after} integrantes`}
+                    {already === selectedPeople.length
+                      ? "já estão nela"
+                      : full
+                        ? proj >= LIMIT
+                          ? `${slotsLabel(proj)} (${proj} de ${LIMIT})`
+                          : `só ${LIMIT - proj === 1 ? "cabe 1" : `cabem ${LIMIT - proj}`}`
+                        : `${proj} → ${after} de ${LIMIT}`}
                   </span>
                 </button>
               </li>
@@ -545,10 +566,11 @@ export function Planner({ teamsVersion }: { teamsVersion: string }) {
             {[...data.teams.map((t) => ({ id: t.id as string | null, name: t.name })), { id: null, name: "Sem equipe" }].map((t) => {
               const now = counts.now.get(t.id) ?? 0;
               const proj = counts.projected.get(t.id) ?? 0;
+              const over = t.id !== null && proj > LIMIT;
               return (
                 <span key={t.id ?? "sem"} className="flex justify-between">
                   <span>{t.name}</span>
-                  <span className={proj !== now ? "font-bold text-sol" : "text-texto-2"}>
+                  <span className={over ? "font-bold text-coral" : proj !== now ? "font-bold text-sol" : "text-texto-2"}>
                     {now}
                     {proj !== now ? ` → ${proj}` : ""}
                   </span>
@@ -556,6 +578,11 @@ export function Planner({ teamsVersion }: { teamsVersion: string }) {
               );
             })}
           </div>
+          {overTeams.length ? (
+            <Notice tone="error">
+              {overTeams.map((t) => `${t.name} ficaria com ${projOf(t.id)}`).join(", ")}. O limite é {LIMIT} integrantes por equipe: tire alguém antes de salvar.
+            </Notice>
+          ) : null}
           {saveError ? (
             <div className="flex flex-col gap-2">
               <Notice tone="error">{saveError}</Notice>
@@ -564,7 +591,7 @@ export function Planner({ teamsVersion }: { teamsVersion: string }) {
               </Button>
             </div>
           ) : null}
-          <Button loading={saving} disabled={!pending} onClick={() => void save()}>
+          <Button loading={saving} disabled={!pending || overTeams.length > 0} onClick={() => void save()}>
             Salvar {pending} {pending === 1 ? "mudança" : "mudanças"}
           </Button>
         </div>

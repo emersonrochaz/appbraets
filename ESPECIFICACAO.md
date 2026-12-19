@@ -296,6 +296,7 @@ Concentra a gestão de membros. ADMIN e MODERATOR consultam as listas e gerem as
 **RN15 — Equipes BlackJack**
 - A staff (`LEADER`, `ADMIN`, `MODERATOR`) pode fazer qualquer alteração nas equipes: criar, renomear, excluir e mover usuários entre equipes.
 - Um usuário pertence a no máximo uma equipe. O usuário não escolhe a própria equipe.
+- **Limite de 4 integrantes por equipe** (contam os membros ativos; a Lista de Espera não ocupa vaga). Equipe completa não recebe ninguém; uma troca no mesmo lote (um sai, outro entra) vale. Equipe que já estava acima do limite pode perder gente, mas não recebe até ficar abaixo. O banco recusa qualquer alteração que passe do limite.
 - Excluir uma equipe deixa os usuários dela sem equipe ("Sem equipe").
 - A equipe aparece na Página Início (RN02) e no perfil (RN08).
 - Eventos 2.0: a staff também monta as equipes em lote (Eventos → BlackJack → Gerenciar equipes), com rascunho, revisão e gravação de tudo ou nada; cada mudança fica no histórico (quem, quando, equipe anterior e nova). O integrante vê a própria equipe em Eventos → BlackJack.
