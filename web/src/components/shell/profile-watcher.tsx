@@ -3,7 +3,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import type { MyProfile } from "@/lib/types";
-import { setUnreadChats } from "@/lib/unread";
+import { setUnreadChats, setUnreadMessages } from "@/lib/unread";
 import { fire } from "@/lib/supabase/fire";
 
 /**
@@ -27,10 +27,11 @@ export function ProfileWatcher({ watchKey }: { watchKey: string }) {
       try {
         // Presença (RF-12): o banco só grava uma vez por minuto.
         fire(supabase.rpc("touch_presence"));
-        const { data } = await supabase.rpc("my_profile");
+        const [{ data }, msgs] = await Promise.all([supabase.rpc("my_profile"), supabase.rpc("chat_unread_messages")]);
         const p = data as MyProfile | null;
         if (!p) return router.refresh();
         setUnreadChats(p.unread_chats ?? 0);
+        setUnreadMessages(msgs.error ? null : ((msgs.data as number | null) ?? 0));
         const key = [p.role, p.is_active, p.server_mod_access, p.server_mod_tier].join("|");
         if (key !== current.current) router.refresh();
       } finally {
@@ -39,11 +40,25 @@ export function ProfileWatcher({ watchKey }: { watchKey: string }) {
     };
     void check();
     const timer = setInterval(check, 15000);
+    // Mensagem nova ou conversa lida em outro aparelho: o contador do chat atualiza na hora
+    // (o RLS só entrega eventos das conversas de que a pessoa participa).
+    let soon: ReturnType<typeof setTimeout> | null = null;
+    const schedule = () => {
+      if (soon) clearTimeout(soon);
+      soon = setTimeout(check, 800);
+    };
+    const channel = supabase
+      .channel("unread-chat")
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages" }, schedule)
+      .on("postgres_changes", { event: "*", schema: "public", table: "conversation_reads" }, schedule)
+      .subscribe();
     document.addEventListener("visibilitychange", check);
     window.addEventListener("braets:profile-check", check);
     return () => {
       window.removeEventListener("braets:profile-check", check);
       clearInterval(timer);
+      if (soon) clearTimeout(soon);
+      void supabase.removeChannel(channel);
       document.removeEventListener("visibilitychange", check);
     };
   }, [router]);
