@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import { BottomNav } from "@/components/shell/bottom-nav";
-import { isStaffProfile } from "@/lib/types";
+import { isMemberRole, isStaffProfile } from "@/lib/types";
+import { ChatFab } from "@/components/shell/chat-fab";
 import { NoticeFromUrl } from "@/components/shell/notice-from-url";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { ProfileWatcher } from "@/components/shell/profile-watcher";
@@ -46,6 +47,8 @@ async function Shell({ children }: { children: ReactNode }) {
       <main className="mx-auto flex w-full max-w-[480px] flex-col gap-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(env(safe-area-inset-bottom)+7rem)] pt-[calc(env(safe-area-inset-top)+1.5rem)]">
         <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
       </main>
+      {/* Aliado já tem o Chat na barra inferior; para os membros o atalho flutuante substitui "Social → Chat". */}
+      {isMemberRole(profile.role) ? <ChatFab /> : null}
       <BottomNav role={profile.role} staff={isStaffProfile(profile)} />
     </>
   );
