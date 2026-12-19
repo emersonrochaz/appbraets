@@ -23,6 +23,7 @@ App da Família Braets (clã do jogo Sunday City). Responder em **pt-BR**.
 ## Regras-chave
 - Cargos: LEADER (um só), ADMIN, MODERATOR, ACTIVE_MEMBER, WAITLIST (só Social).
 - **Moderador SC** = `server_mod_access = true` (+ tier 0–3). Tem poderes de Líder (`has_leader_powers()`), só é concedido direto no banco. Hoje: `ottabraets`.
+- supabase-js só envia `rpc()`/`from()` com `await` ou `.then`: `void supabase.rpc(...)` NUNCA chega ao banco. Para disparar sem esperar, usar `fire()` de `lib/supabase/fire.ts`.
 - Permissões sempre validadas no banco, não só na tela. Horários sempre em `America/Sao_Paulo`.
 - Mobile-first (390 px), PWA para iPhone: respeitar safe areas (ver `globals.css`, `bottom-nav.tsx`, `(app)/layout.tsx`).
 
