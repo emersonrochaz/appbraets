@@ -18,10 +18,17 @@ export async function resolveReport(id: string, status: "RESOLVED" | "DISMISSED"
   if (error) return { error: error.message };
   const paths = Array.isArray(data) ? (data as string[]) : [];
   if (paths.length) {
+    // "bucket:caminho" (arquivos do chat) ou só o caminho (fotos de publicação, bucket posts).
+    const byBucket = new Map<string, string[]>();
+    for (const p of paths) {
+      const [bucket, path] = p.includes(":") ? [p.slice(0, p.indexOf(":")), p.slice(p.indexOf(":") + 1)] : ["posts", p];
+      byBucket.set(bucket, [...(byBucket.get(bucket) ?? []), path]);
+    }
     try {
-      await createAdminClient().storage.from("posts").remove(paths);
+      const admin = createAdminClient();
+      for (const [bucket, list] of byBucket) await admin.storage.from(bucket).remove(list);
     } catch {
-      // A publicação já saiu do app; as fotos soltas não aparecem para ninguém.
+      // O conteúdo já saiu do app; arquivos soltos não aparecem para ninguém.
     }
   }
   revalidatePath("/admin/denuncias");

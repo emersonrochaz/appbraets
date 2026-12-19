@@ -3,8 +3,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import type { Role } from "@/lib/types";
+import { useUnreadChats } from "@/lib/unread";
 
-type Item = { href: string; label: string; icon: ReactNode; match: (p: string) => boolean };
+type Item = { href: string; label: string; icon: ReactNode; match: (p: string) => boolean; badge?: number };
 
 const ic = (d: ReactNode) => (
   <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -23,13 +24,16 @@ const ME = ic(<><circle cx="12" cy="8" r="4" /><path d="M4 21c.8-4.5 4-7 8-7s7.2
 
 export function BottomNav({ role, staff }: { role: Role; staff: boolean }) {
   const pathname = usePathname();
+  const unread = useUnreadChats();
   const social = (p: string) => p.startsWith("/social");
+  // Conversa aberta é imersiva (Chat 2.0 RF-01): sem barra inferior.
+  if (pathname.startsWith("/social/chat/c/")) return null;
 
   const items: Item[] =
     role === "WAITLIST"
       ? [
           { href: "/social", label: "Feed", icon: SOCIAL, match: (p) => p === "/social" || ["/social/perfil", "/social/membros", "/social/post", "/social/publicar", "/social/amigos"].some((x) => p.startsWith(x)) },
-          { href: "/social/chat", label: "Chat", icon: CHAT, match: (p) => p.startsWith("/social/chat") },
+          { href: "/social/chat", label: "Chat", icon: CHAT, match: (p) => p.startsWith("/social/chat"), badge: unread },
           { href: "/social/aniversarios", label: "Aniversários", icon: CAKE, match: (p) => p.startsWith("/social/aniversarios") },
           { href: "/social/eu", label: "Meu perfil", icon: ME, match: (p) => p.startsWith("/social/eu") },
         ]
@@ -37,7 +41,7 @@ export function BottomNav({ role, staff }: { role: Role; staff: boolean }) {
           { href: "/inicio", label: "Início", icon: HOME, match: (p) => p.startsWith("/inicio") },
           { href: "/mural", label: "Mural", icon: MURAL, match: (p) => p.startsWith("/mural") },
           { href: "/box", label: "BOX", icon: BOX, match: (p) => p.startsWith("/box") },
-          { href: "/social", label: "Social", icon: SOCIAL, match: social },
+          { href: "/social", label: "Social", icon: SOCIAL, match: social, badge: unread },
           ...(staff ? [{ href: "/admin", label: "Admin", icon: ADMIN, match: (p: string) => p.startsWith("/admin") }] : []),
         ];
 
@@ -59,8 +63,13 @@ export function BottomNav({ role, staff }: { role: Role; staff: boolean }) {
                 aria-current={active ? "page" : undefined}
                 className={`flex flex-col items-center gap-1 text-xs no-underline ${active ? "font-bold text-texto" : "text-texto-2"}`}
               >
-                <span className={`flex h-8 w-14 items-center justify-center rounded-full ${active ? "bg-roxo text-white" : ""}`}>
+                <span className={`relative flex h-8 w-14 items-center justify-center rounded-full ${active ? "bg-roxo text-white" : ""}`}>
                   {it.icon}
+                  {it.badge ? (
+                    <span aria-label={`${it.badge} conversas não lidas`} className="absolute -right-0.5 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-mar px-1 text-[10px] font-bold text-mar-tinta">
+                      {it.badge > 99 ? "99+" : it.badge}
+                    </span>
+                  ) : null}
                 </span>
                 {it.label}
               </Link>

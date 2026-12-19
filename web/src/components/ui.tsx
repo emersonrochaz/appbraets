@@ -157,7 +157,7 @@ export function Avatar({
   );
 }
 
-export function PillTabs({ items, label }: { items: { href: string; label: string; active: boolean }[]; label: string }) {
+export function PillTabs({ items, label }: { items: { href: string; label: string; active: boolean; badge?: number }[]; label: string }) {
   return (
     <nav aria-label={label} className="flex gap-1 rounded-full bg-uva p-1">
       {items.map((it) => (
@@ -171,6 +171,11 @@ export function PillTabs({ items, label }: { items: { href: string; label: strin
           )}
         >
           {it.label}
+          {it.badge ? (
+            <span aria-label={`${it.badge} não lidas`} className="ml-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-mar px-1 text-[11px] text-mar-tinta">
+              {it.badge > 99 ? "99+" : it.badge}
+            </span>
+          ) : null}
         </Link>
       ))}
     </nav>

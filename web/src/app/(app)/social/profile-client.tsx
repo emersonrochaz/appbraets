@@ -365,6 +365,7 @@ const REPORT_TITLE = {
   TESTIMONIAL: "Denunciar depoimento",
   POST: "Denunciar publicação",
   COMMENT: "Denunciar comentário",
+  MESSAGE: "Denunciar mensagem",
 } as const;
 
 export function ReportButton({
@@ -373,7 +374,7 @@ export function ReportButton({
   label = "Denunciar",
   className,
 }: {
-  type: "USER" | "TESTIMONIAL" | "POST" | "COMMENT";
+  type: "USER" | "TESTIMONIAL" | "POST" | "COMMENT" | "MESSAGE";
   targetId: string;
   label?: string;
   className?: string;

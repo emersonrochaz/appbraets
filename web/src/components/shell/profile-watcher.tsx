@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import type { MyProfile } from "@/lib/types";
+import { setUnreadChats } from "@/lib/unread";
 
 /**
  * Mudança de cargo ou de acesso feita pelo Líder vale na hora (CA-17, CA-23, CA-31, CA-32):
@@ -28,6 +29,7 @@ export function ProfileWatcher({ watchKey }: { watchKey: string }) {
         const { data } = await supabase.rpc("my_profile");
         const p = data as MyProfile | null;
         if (!p) return router.refresh();
+        setUnreadChats(p.unread_chats ?? 0);
         const key = [p.role, p.is_active, p.server_mod_access, p.server_mod_tier].join("|");
         if (key !== current.current) router.refresh();
       } finally {
@@ -37,7 +39,9 @@ export function ProfileWatcher({ watchKey }: { watchKey: string }) {
     void check();
     const timer = setInterval(check, 15000);
     document.addEventListener("visibilitychange", check);
+    window.addEventListener("braets:profile-check", check);
     return () => {
+      window.removeEventListener("braets:profile-check", check);
       clearInterval(timer);
       document.removeEventListener("visibilitychange", check);
     };

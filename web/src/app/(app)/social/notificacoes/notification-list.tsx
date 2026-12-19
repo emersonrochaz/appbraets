@@ -27,7 +27,9 @@ function describe(n: AppNotification): { text: string; href: string } {
     case "TESTIMONIAL":
       return { text: "escreveu um depoimento para você. Aprove para aparecer no perfil.", href: "/social/eu?aba=depoimentos" };
     case "MESSAGE":
-      return { text: `mandou mensagem${preview}`, href: `/social/chat/${n.actor_username}` };
+      return { text: `mandou mensagem${preview}`, href: n.conversation_id ? `/social/chat/c/${n.conversation_id}` : `/social/chat/${n.actor_username}` };
+    case "CHAT_REPLY":
+      return { text: `respondeu sua mensagem${preview}`, href: n.conversation_id ? `/social/chat/c/${n.conversation_id}` : "/social/chat" };
   }
 }
 

@@ -197,6 +197,27 @@ export function PrivacyForm({ initial }: { initial: Privacy }) {
   );
 }
 
+/** Confirmação de leitura do chat (Chat 2.0 RF-08): desligada, ninguém vê que você leu e você não vê a dos outros. */
+export function ReadReceiptsToggle({ initial }: { initial: boolean }) {
+  const [on, setOn] = useState(initial);
+  const toast = useToast();
+  const change = async (c: boolean) => {
+    setOn(c);
+    const { error } = await supabaseBrowser().rpc("set_read_receipts", { p_on: c });
+    if (error) {
+      setOn(!c);
+      return toast(errorMessage(error), "erro");
+    }
+    toast(c ? "Confirmação de leitura ligada" : "Confirmação de leitura desligada");
+  };
+  return (
+    <div className="flex flex-col gap-1">
+      <Toggle label="Confirmação de leitura no chat" checked={on} onChange={change} />
+      <p className="text-sm text-texto-3">Desligada, ninguém vê os ✓✓ azuis das mensagens que você leu, e você também não vê os dos outros.</p>
+    </div>
+  );
+}
+
 function Choice({
   label,
   hint,

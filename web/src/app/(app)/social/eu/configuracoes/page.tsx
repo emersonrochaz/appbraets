@@ -6,7 +6,7 @@ import { buttonClass, Panel, SectionTitle } from "@/components/ui";
 import { requireProfile } from "@/lib/session";
 import { DeactivateSelf } from "../../social-client";
 import { createClient } from "@/lib/supabase/server";
-import { BlockedList, EmailForm, NameForm, NotificationPrefs, PasswordForm, PrivacyForm } from "./settings-client";
+import { BlockedList, EmailForm, NameForm, NotificationPrefs, PasswordForm, PrivacyForm, ReadReceiptsToggle } from "./settings-client";
 
 export const metadata: Metadata = { title: "Configurações" };
 
@@ -55,6 +55,7 @@ export default async function ConfiguracoesPage() {
             show_birthday: me.show_birthday,
           }}
         />
+        <ReadReceiptsToggle initial={me.read_receipts ?? true} />
       </Panel>
 
       <span id="notificacoes" />

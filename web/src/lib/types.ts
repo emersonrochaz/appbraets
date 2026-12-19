@@ -39,6 +39,8 @@ export type MyProfile = {
   allow_testimonials: boolean;
   muted_notifications: NotificationType[];
   unread_notifications: number;
+  read_receipts: boolean;
+  unread_chats: number;
 };
 
 /** Quem vê o perfil completo / quem pode mandar mensagem. */
@@ -56,7 +58,8 @@ export type NotificationType =
   | "POST_TAG"
   | "GIFT"
   | "TESTIMONIAL"
-  | "MESSAGE";
+  | "MESSAGE"
+  | "CHAT_REPLY";
 
 export const NOTIFICATION_LABEL: Record<NotificationType, string> = {
   FRIEND_REQUEST: "Pedidos de amizade",
@@ -67,12 +70,14 @@ export const NOTIFICATION_LABEL: Record<NotificationType, string> = {
   GIFT: "Presentes",
   TESTIMONIAL: "Depoimentos",
   MESSAGE: "Mensagens",
+  CHAT_REPLY: "Respostas no chat",
 };
 
 export type AppNotification = {
   id: string;
   type: NotificationType;
   post_id: string | null;
+  conversation_id: string | null;
   preview: string | null;
   created_at: string;
   read: boolean;
