@@ -8,6 +8,9 @@ import {
   formatBytes,
   formatDuration,
   releasePlayback,
+  useKeepLooping,
+  useMediaBlob,
+  useNearScreen,
   useSignedUrl,
 } from "@/lib/chat-media";
 import type { ChatMessage } from "@/lib/chat";
@@ -161,6 +164,8 @@ function Visual({
   const src = m.local ? meta.local_urls?.[0] : main;
   const posterSrc = m.local ? meta.local_urls?.[1] : poster;
   const size = box(meta);
+  const gifVideo = useRef<HTMLVideoElement>(null);
+  useKeepLooping(gifVideo, isVideoFile && m.kind !== "VIDEO" ? src : null);
   return (
     <div
       className="relative overflow-hidden rounded-xl bg-noite/40"
@@ -210,9 +215,9 @@ function Visual({
         ) : src ? (
           isVideoFile ? (
             <video
+              ref={gifVideo}
               src={src}
               muted
-              loop
               autoPlay
               playsInline
               className="size-full object-cover"
@@ -304,11 +309,21 @@ export function VoicePlayer({
   onCancel?: (m: ChatMessage) => void;
   localUrl?: string;
 }) {
-  const remote = useSignedUrl(
-    "chat",
-    m?.local || localUrl ? null : meta.files?.[0],
-  );
-  const src = localUrl ?? (m?.local ? meta.local_urls?.[0] : remote);
+  const wrap = useRef<HTMLDivElement>(null);
+  const near = useNearScreen(wrap);
+  const path = m?.local || localUrl ? null : meta.files?.[0];
+  // O áudio é baixado inteiro quando a mensagem chega perto da tela: o toque toca na hora.
+  const blob = useMediaBlob("chat", path, near);
+  // Link assinado só para o caso de tocar antes de baixar (ou se o download falhar).
+  const remote = useSignedUrl("chat", blob ? null : path);
+  // Depois de começar a tocar, a fonte não troca (trocar reiniciaria o áudio).
+  const [pinned, setPinned] = useState<string | null>(null);
+  const src =
+    localUrl ??
+    (m?.local
+      ? meta.local_urls?.[0]
+      : (pinned ?? blob ?? (blob === null ? remote : null)));
+  const playable = src ?? remote;
   const audio = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
@@ -333,13 +348,16 @@ export function VoicePlayer({
   };
   const toggle = () => {
     const a = audio.current;
-    if (!a || !src) return;
+    if (!a || !playable) return;
     if (playing) {
       stop();
       releasePlayback(uid);
       return;
     }
     claimPlayback(uid, stop);
+    // Ainda baixando: toca pelo link mesmo (o play precisa sair no toque, no iPhone).
+    if (!src) a.src = playable;
+    setPinned(playable);
     a.playbackRate = speed;
     void a
       .play()
@@ -356,13 +374,14 @@ export function VoicePlayer({
 
   return (
     <div
+      ref={wrap}
       className="flex w-[240px] max-w-full items-center gap-2 py-1"
       onPointerDown={(e) => e.stopPropagation()}
     >
       <button
         type="button"
         onClick={toggle}
-        disabled={!src}
+        disabled={!playable}
         aria-label={playing ? "Pausar" : "Ouvir mensagem de voz"}
         className="relative flex size-10 shrink-0 items-center justify-center rounded-full bg-lilas text-lg text-tinta disabled:opacity-50"
       >
@@ -413,11 +432,11 @@ export function VoicePlayer({
       >
         {String(speed).replace(".", ",")}x
       </button>
-      {src ? (
+      {playable ? (
         <audio
           ref={audio}
-          src={src}
-          preload="metadata"
+          src={src ?? undefined}
+          preload="auto"
           onLoadedMetadata={(e) =>
             Number.isFinite(e.currentTarget.duration) &&
             setDur(e.currentTarget.duration)

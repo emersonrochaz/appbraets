@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type RefObject } from "react";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "@/lib/env";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 
@@ -150,6 +150,148 @@ export function useSignedUrl(bucket: Bucket, path: string | null | undefined): s
   }, [bucket, path]);
   if (!path) return null;
   return cachedUrl(bucket, path) ?? (state?.path === path ? state.url : null);
+}
+
+// ---------------------------------------------------------------------------
+// Áudios e figurinhas animadas ficam na memória do aparelho (link blob:). Assim o som sai na
+// hora do toque (o iPhone só começa a baixar um <audio> quando ele toca) e a animação consegue
+// recomeçar (vídeo gravado no navegador não tem índice e o "loop" do navegador trava nele).
+// ---------------------------------------------------------------------------
+const blobCache = new Map<string, string>();
+const blobPending = new Map<string, Promise<string | null>>();
+const BLOB_MAX = 150;
+
+export function cachedBlob(bucket: Bucket, path: string): string | null {
+  if (isStaticPath(path)) return path;
+  return blobCache.get(`${bucket}:${path}`) ?? null;
+}
+
+/** Baixa o arquivo inteiro uma vez e devolve um link blob: (ou null se não der). */
+export function prefetchBlob(bucket: Bucket, path: string): Promise<string | null> {
+  if (isStaticPath(path)) return Promise.resolve(path);
+  const key = `${bucket}:${path}`;
+  const hit = blobCache.get(key);
+  if (hit) return Promise.resolve(hit);
+  let p = blobPending.get(key);
+  if (!p) {
+    p = (async () => {
+      const url = await signedUrl(bucket, path);
+      if (!url) return null;
+      const r = await fetch(url);
+      if (!r.ok) return null;
+      const obj = URL.createObjectURL(await r.blob());
+      blobCache.set(key, obj);
+      if (blobCache.size > BLOB_MAX) {
+        const [oldKey, oldUrl] = blobCache.entries().next().value as [string, string];
+        blobCache.delete(oldKey);
+        setTimeout(() => URL.revokeObjectURL(oldUrl), 60_000);
+      }
+      return obj;
+    })()
+      .catch(() => null)
+      .finally(() => blobPending.delete(key));
+    blobPending.set(key, p);
+  }
+  return p;
+}
+
+/**
+ * Link blob: de um arquivo privado, baixado quando `enabled` (ex.: perto da tela).
+ * undefined = ainda não baixou; null = sem arquivo ou não deu para baixar (use o link assinado).
+ */
+export function useMediaBlob(bucket: Bucket, path: string | null | undefined, enabled = true): string | null | undefined {
+  const [state, setState] = useState<{ path: string; url: string | null } | null>(null);
+  useEffect(() => {
+    if (!path || !enabled || cachedBlob(bucket, path)) return;
+    let alive = true;
+    void prefetchBlob(bucket, path).then((url) => alive && setState({ path, url }));
+    return () => {
+      alive = false;
+    };
+  }, [bucket, path, enabled]);
+  if (!path) return null;
+  return cachedBlob(bucket, path) ?? (state?.path === path ? state.url : undefined);
+}
+
+/** Fica true quando o elemento chega perto da tela (e continua true). */
+export function useNearScreen(ref: RefObject<Element | null>, margin = "400px"): boolean {
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || near) return;
+    if (typeof IntersectionObserver === "undefined") {
+      const t = setTimeout(() => setNear(true), 0);
+      return () => clearTimeout(t);
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) setNear(true);
+      },
+      { rootMargin: margin },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [ref, margin, near]);
+  return near;
+}
+
+/**
+ * Mantém um vídeo mudo (figurinha animada, GIF) rodando sem parar: recomeça no fim mesmo
+ * quando o arquivo não deixa voltar ao início, e volta a tocar se o sistema pausar (app em
+ * segundo plano, outro som tocando, rolagem no iPhone).
+ */
+export function useKeepLooping(ref: RefObject<HTMLVideoElement | null>, src: string | null | undefined) {
+  useEffect(() => {
+    const v = ref.current;
+    if (!v || !src) return;
+    let alive = true;
+    const resume = () => {
+      if (!alive || document.hidden || !v.isConnected || !v.paused) return;
+      void v.play().catch(() => {});
+    };
+    const restart = () => {
+      if (!alive) return;
+      try {
+        v.currentTime = 0;
+      } catch {
+        /* sem índice: recarrega abaixo */
+      }
+      void v.play().catch(() => {});
+      // Arquivo sem índice não volta ao começo: recarrega (vem da memória, é instantâneo).
+      setTimeout(() => {
+        if (alive && (v.ended || v.paused)) {
+          v.load();
+          void v.play().catch(() => {});
+        }
+      }, 250);
+    };
+    const onPause = () => setTimeout(resume, 300);
+    v.addEventListener("ended", restart);
+    v.addEventListener("pause", onPause);
+    document.addEventListener("visibilitychange", resume);
+    const io =
+      typeof IntersectionObserver !== "undefined"
+        ? new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && resume())
+        : null;
+    io?.observe(v);
+    // Rede de segurança: se ficou parado sem motivo, volta a rodar.
+    let last = -1;
+    const watchdog = setInterval(() => {
+      if (document.hidden) return;
+      if (v.ended) restart();
+      else if (!v.paused && v.readyState >= 2 && v.currentTime === last) restart();
+      else resume();
+      last = v.currentTime;
+    }, 3000);
+    return () => {
+      alive = false;
+      v.removeEventListener("ended", restart);
+      v.removeEventListener("pause", onPause);
+      document.removeEventListener("visibilitychange", resume);
+      io?.disconnect();
+      clearInterval(watchdog);
+    };
+  }, [ref, src]);
 }
 
 /** Baixar com o nome original (link assinado com "download"). */
