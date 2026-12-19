@@ -235,6 +235,7 @@ Aplicação social e operacional para organizar um clã no jogo **Sunday City**.
 - Recibos não são editados (só favorito, escondido e, por denúncia, o recado); mudanças do catálogo ficam em `gift_catalog_changes`. Os 6 presentes antigos saíram da loja e continuam nos perfis.
 - Perfil: arte, raridade, quem mandou, data e recado; o dono favorita, esconde, mostra no chat ou denuncia. Escondidos só para o dono e quem mandou.
 - Chat: cartão do presente (`kind = GIFT`) com detalhes, enviado por quem mandou ou recebeu, sem nova cobrança. Quem recebe é avisado uma vez (notificação GIFT).
+- **Aviso geral** (migration 0021): cada presente gera "Fulano enviou 💜 Coração Bræts para Ciclano" no sino de todo mundo, menos a Lista de Espera, quem enviou, quem recebeu e quem tem bloqueio com um dos dois. Presentes seguidos da mesma pessoa viram um aviso só enquanto não for lido. Some se o presente for escondido. Dá para desligar em Configurações ("Presentes que outras pessoas mandam").
 
 **RN16 — Chat (Bræts Chat 2.0)** *(PDF `Braets_Chat_2.0.pdf`; migrations 0009–0011)*
 - Todos os usuários da Aba Social, inclusive `WAITLIST`, podem usar o chat.

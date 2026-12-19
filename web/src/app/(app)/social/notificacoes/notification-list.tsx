@@ -29,6 +29,11 @@ function describe(n: AppNotification): { text: string; href: string } {
       return { text: "marcou você numa publicação.", href: post };
     case "GIFT":
       return { text: `mandou um presente${n.preview ? `: ${n.preview}` : "."}`, href: "/social/eu?aba=presentes" };
+    case "GIFT_PUBLIC":
+      return {
+        text: `enviou ${n.preview ?? "um presente"} para ${n.gift_receiver_nickname ?? "alguém"}.`,
+        href: n.gift_receiver_username ? `/social/perfil/${n.gift_receiver_username}?aba=presentes` : profile,
+      };
     case "TESTIMONIAL":
       return { text: "escreveu um depoimento para você. Aprove para aparecer no perfil.", href: "/social/eu?aba=depoimentos" };
     case "MESSAGE":

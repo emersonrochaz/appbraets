@@ -66,7 +66,8 @@ export type NotificationType =
   | "OFFICIAL_EVENT_CHANGED"
   | "OFFICIAL_EVENT_REMINDER"
   | "COMMENT_LIKE"
-  | "WELCOME_BONUS";
+  | "WELCOME_BONUS"
+  | "GIFT_PUBLIC";
 
 /** Avisos que a pessoa pode desligar em Configurações (o de boas-vindas não entra). */
 export const NOTIFICATION_LABEL: Record<Exclude<NotificationType, "WELCOME_BONUS">, string> = {
@@ -77,6 +78,7 @@ export const NOTIFICATION_LABEL: Record<Exclude<NotificationType, "WELCOME_BONUS
   COMMENT_LIKE: "Curtidas nos meus comentários",
   POST_TAG: "Marcações",
   GIFT: "Presentes",
+  GIFT_PUBLIC: "Presentes que outras pessoas mandam",
   TESTIMONIAL: "Depoimentos",
   MESSAGE: "Mensagens",
   CHAT_REPLY: "Respostas no chat",
@@ -101,6 +103,9 @@ export type AppNotification = {
   actor_nickname: string | null;
   actor_avatar_url: string | null;
   actor_role: Role | null;
+  /** GIFT_PUBLIC: quem recebeu o presente. */
+  gift_receiver_username?: string | null;
+  gift_receiver_nickname?: string | null;
 };
 
 export type Story = {
