@@ -8,13 +8,15 @@ import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Carteira" };
 
-type Entry = { id: number; delta: number; balance_after: number; reason: "CHECKIN" | "GIFT_SENT" | "WELCOME_BONUS" | "ADJUST"; created_at: string };
+type Entry = { id: number; delta: number; balance_after: number; reason: "CHECKIN" | "GIFT_SENT" | "WELCOME_BONUS" | "ADJUST" | "LEAGUE_PRIZE" | "LEAGUE_ADJUST"; created_at: string };
 
 const REASON: Record<Entry["reason"], string> = {
   CHECKIN: "Check-in",
   GIFT_SENT: "Presente enviado",
   WELCOME_BONUS: "Bônus de boas-vindas",
   ADJUST: "Ajuste da staff",
+  LEAGUE_PRIZE: "Prêmio da Liga BlackJack",
+  LEAGUE_ADJUST: "Correção de prêmio da Liga",
 };
 
 /** Carteira: saldo e extrato de pontos (points_ledger, só da própria pessoa). Gemas são informadas por ela. */

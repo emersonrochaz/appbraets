@@ -48,6 +48,7 @@ As permissões ficam no banco (RLS e funções `security definer`), não só nas
    21. `0021_presentes_aviso_geral.sql` (aviso "Fulano enviou X para Ciclano" para todo mundo, menos a Lista de Espera). Rodar depois da 0020.
    22. `0022_chat_mensagens_nao_lidas.sql` (total de mensagens não lidas para o atalho do chat).
    23. `0023_hub_2.sql` (Bræts Hub 2.0: resumo da Início, missões, ranking do BOX e destaques; só leitura).
+   24. `0024_blackjack_league.sql` (Liga BlackJack Bræts: temporadas, roster congelado, desafios validados no servidor, pontuação competitiva, liquidação com prêmio na carteira, conquistas, publicações no Feed e relógio no pg_cron). Nasce desligada: ligue em BlackJack → Admin.
    12. `0012_figurinhas_oficiais.sql` (álbum "Oficiais Bræts" com 126 figurinhas em 6 pacotes, rótulo para busca e o painel da figurinha). As imagens ficam em `public/figurinhas/oficiais/` e vão junto com o app.
 3. Em **Authentication → URL Configuration**:
    - *Site URL*: o endereço do app (ex.: `https://braets.vercel.app`).

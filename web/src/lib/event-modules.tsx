@@ -58,7 +58,7 @@ export const EVENT_MODULES: EventModule[] = [
   {
     id: "blackjack",
     title: "BlackJack",
-    subtitle: "Equipes e integrantes",
+    subtitle: "Liga, desafios, assistente e equipes",
     href: "/eventos/blackjack",
     match: (p) => p.startsWith("/eventos/blackjack"),
     icon: ICON_BLACKJACK,

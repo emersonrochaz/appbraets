@@ -1,3 +1,4 @@
+import type { LeagueHome } from "@/lib/blackjack/league";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { HubSummary } from "./hub-client";
@@ -66,20 +67,37 @@ const MISSIONS: { key: keyof HubSummary["missions"]; label: string; hint: string
   { key: "social", label: "Interagir na Social", hint: "Publicar, comentar, curtir ou mandar presente", href: "/social" },
 ];
 
-/** Missões do dia: o banco confere o que aconteceu de verdade. Sem prêmio extra por enquanto. */
-export function Missions({ summary }: { summary: HubSummary }) {
-  const done = MISSIONS.filter((m) => summary.missions[m.key]).length;
+/** Missões do dia: o banco confere o que aconteceu de verdade. O desafio da Liga entra quando ela está aberta. */
+export function Missions({ summary, league }: { summary: HubSummary; league?: LeagueHome | null }) {
+  const items = [
+    ...MISSIONS.map((m) => ({ key: m.key as string, label: m.label, hint: m.hint, href: m.href, ok: summary.missions[m.key] })),
+    ...(league
+      ? [
+          {
+            key: "league",
+            label: "Desafio diário da Liga BlackJack",
+            hint:
+              league.season?.status === "ACTIVE" && league.me?.in_roster
+                ? `Vale ${league.categories?.DAILY_CHALLENGE?.points ?? 10} pontos competitivos para a sua equipe`
+                : "Grátis e sem aposta; vale como treino fora da temporada",
+            href: "/eventos/blackjack/treino",
+            ok: !!league.daily?.passed,
+          },
+        ]
+      : []),
+  ];
+  const done = items.filter((m) => m.ok).length;
   return (
     <div className="flex flex-col gap-2 rounded-3xl bg-uva p-4">
       <div className="flex items-center justify-between text-sm">
         <span className="text-texto-2">
-          {done} de {MISSIONS.length} concluídas
+          {done} de {items.length} concluídas
         </span>
-        {done === MISSIONS.length ? <span className="font-bold text-sol">Dia completo! 🏅</span> : null}
+        {done === items.length ? <span className="font-bold text-sol">Dia completo! 🏅</span> : null}
       </div>
       <ul className="flex flex-col">
-        {MISSIONS.map((m) => {
-          const ok = summary.missions[m.key];
+        {items.map((m) => {
+          const ok = m.ok;
           return (
             <li key={m.key}>
               <Link href={m.href} className="flex min-h-11 items-center gap-3 border-b border-uva-clara py-2 text-texto! no-underline last:border-0">
@@ -99,7 +117,9 @@ export function Missions({ summary }: { summary: HubSummary }) {
           );
         })}
       </ul>
-      <p className="text-xs text-texto-3">As missões ainda não dão pontos extras: a recompensa entra quando a liderança aprovar.</p>
+      <p className="text-xs text-texto-3">
+        As missões não dão pontos na carteira.{league ? " O desafio da Liga soma pontos competitivos para a equipe, sem apostas." : ""}
+      </p>
     </div>
   );
 }

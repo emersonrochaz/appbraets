@@ -1,3 +1,4 @@
+import { num, type LeagueHome } from "@/lib/blackjack/league";
 import Link from "next/link";
 import { GiftArt } from "@/components/gift-art";
 import { Avatar, Badge, DateBlock, Empty } from "@/components/ui";
@@ -118,7 +119,7 @@ export async function EventsSection({ profile }: { profile: MyProfile }) {
 type Mate = { id: string; username: string; nickname: string; avatar_url: string | null; role: Role };
 
 /** Equipe do BlackJack: a staff define (Eventos → BlackJack → Gerenciar). Pontuação de equipe ainda não existe. */
-export async function TeamSection({ profile }: { profile: MyProfile }) {
+export async function TeamSection({ profile, league }: { profile: MyProfile; league: LeagueHome | null }) {
   if (!profile.blackjack_group_id || !profile.group_name) {
     return (
       <HubSection id="equipe" title="Minha equipe">
@@ -158,6 +159,17 @@ export async function TeamSection({ profile }: { profile: MyProfile }) {
               {mates.length} de {BLACKJACK_TEAM_LIMIT}
             </span>
           </div>
+          {league?.team?.position && league.season ? (
+            <span className="flex items-center justify-between rounded-2xl bg-roxo/25 px-3 py-2 text-sm">
+              <span>
+                🏆 Liga · {league.season.name}
+                {league.me?.group_id !== profile.blackjack_group_id && league.team ? ` (${league.team.name})` : ""}
+              </span>
+              <strong className="text-sol">
+                {league.team.position}º · índice {num(league.team.index)}
+              </strong>
+            </span>
+          ) : null}
           <ul className="flex flex-wrap gap-3">
             {mates.map((m) => (
               <li key={m.id} className="flex w-16 flex-col items-center gap-1 text-center">

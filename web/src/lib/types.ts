@@ -67,10 +67,11 @@ export type NotificationType =
   | "OFFICIAL_EVENT_REMINDER"
   | "COMMENT_LIKE"
   | "WELCOME_BONUS"
-  | "GIFT_PUBLIC";
+  | "GIFT_PUBLIC"
+  | "LEAGUE_PRIZE";
 
 /** Avisos que a pessoa pode desligar em Configurações (o de boas-vindas não entra). */
-export const NOTIFICATION_LABEL: Record<Exclude<NotificationType, "WELCOME_BONUS">, string> = {
+export const NOTIFICATION_LABEL: Record<Exclude<NotificationType, "WELCOME_BONUS" | "LEAGUE_PRIZE">, string> = {
   FRIEND_REQUEST: "Pedidos de amizade",
   FRIEND_ACCEPTED: "Amizades aceitas",
   POST_LIKE: "Curtidas",

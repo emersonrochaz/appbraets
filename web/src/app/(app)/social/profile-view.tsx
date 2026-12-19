@@ -1,3 +1,4 @@
+import { BADGES, type Badge } from "@/lib/blackjack/league";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SocialTabs } from "@/app/(app)/social/social-tabs";
@@ -58,7 +59,7 @@ export async function ProfileView({ username, tab: askedTab }: { username: strin
   if (limited) tab = "publicacoes";
   const base = isMe ? "/social/eu" : `/social/perfil/${p.username}`;
 
-  const [{ data: gifts }, { data: testimonials }, { data: postRows }, { data: hlRows }] = await Promise.all([
+  const [{ data: gifts }, { data: testimonials }, { data: postRows }, { data: hlRows }, { data: badgeRows }] = await Promise.all([
     tab === "presentes"
       ? supabase
           .from("user_gifts")
@@ -79,6 +80,7 @@ export async function ProfileView({ username, tab: askedTab }: { username: strin
       : Promise.resolve({ data: null }),
     tab === "publicacoes" && !limited ? supabase.rpc("profile_posts", { p_user: p.id, p_limit: 30 }) : Promise.resolve({ data: null }),
     limited ? Promise.resolve({ data: [] }) : supabase.rpc("user_highlights", { p_user: p.id }),
+    supabase.rpc("league_badges", { p_user: p.id }),
   ]);
   const hl = (hlRows ?? []) as Highlight[];
   const covers = await storyUrls(supabase, hl.map((h) => h.cover_path));
@@ -146,6 +148,7 @@ export async function ProfileView({ username, tab: askedTab }: { username: strin
             {p.group_name ? `Equipe ${p.group_name}` : "Sem equipe"}
           </span>
         </div>
+        <LeagueBadges badges={(badgeRows ?? []) as Badge[]} />
         {p.bio ? <p className="whitespace-pre-line break-words text-texto-2">{p.bio}</p> : null}
         <ProfileLinks p={p} />
 
@@ -368,5 +371,33 @@ function GearIcon() {
       <circle cx="12" cy="12" r="3" />
       <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
     </svg>
+  );
+}
+
+/** Conquistas da Liga BlackJack: título em destaque por alguns dias e o histórico (sem valor em pontos). */
+function LeagueBadges({ badges }: { badges: Badge[] }) {
+  if (!badges.length) return null;
+  const title = badges.find((b) => b.title_active && (b.code === "ROYALTY" || b.code === "DIAMOND"));
+  const codes = [...new Set(badges.map((b) => b.code))];
+  return (
+    <div className="flex flex-col items-center gap-1.5">
+      {title ? (
+        <span className="rounded-full bg-gradient-to-r from-sol to-[#ffe08a] px-3 py-1 text-sm font-bold text-tinta shadow-[0_0_18px_rgba(255,200,61,.45)]">
+          {BADGES[title.code].icon} {BADGES[title.code].name}
+          {title.season ? ` · ${title.season}` : ""}
+        </span>
+      ) : null}
+      <Link href="/eventos/blackjack/conquistas" className="flex flex-wrap justify-center gap-1.5 no-underline" aria-label="Conquistas da Liga BlackJack">
+        {codes.map((c) => {
+          const n = badges.filter((b) => b.code === c).length;
+          return (
+            <span key={c} title={BADGES[c]?.name} className="rounded-full bg-sol/15 px-2 py-0.5 text-xs font-bold text-sol">
+              {BADGES[c]?.icon} {BADGES[c]?.name}
+              {n > 1 ? ` ×${n}` : ""}
+            </span>
+          );
+        })}
+      </Link>
+    </div>
   );
 }

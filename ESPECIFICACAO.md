@@ -244,6 +244,17 @@ Aplicação social e operacional para organizar um clã no jogo **Sunday City**.
 - Ranking = quem mais achou BOX no mês (São Paulo), só reconhecimento. Destaques: presentes não escondidos, quem entrou na família, ciclos completos.
 - Economia de pontos e presentes **inalterada**.
 
+**RN10d — Liga BlackJack Bræts & Assistente** *(PDF `Braets_Blackjack_League_Especificacao_Claude.pdf`; migration 0024)*
+- Áreas em `/eventos/blackjack`: Equipe, Liga, Desafios, Assistente, Estatísticas, Conquistas e Admin (Líder, Admin e Moderador SC). Lançamento sob feature flag (`league_config.enabled`, começa desligada: só a administração vê).
+- Temporada semanal: rascunho → agendada → em andamento → em revisão → encerrada (ou cancelada com motivo). Fuso configurável (sugestão America/Manaus, a confirmar). O relógio (`league_tick`, pg_cron a cada 5 min) abre e fecha no horário.
+- Ao começar, congela o roster (equipe de cada membro), as regras e as categorias. Trocar de equipe depois não leva pontos. Equipe com menos que o mínimo (padrão 2) não classifica.
+- Pontos competitivos (nunca viram saldo): desafio diário 10 (1/dia), decisão certa no simulador 5 (10/dia), desafio de estratégia 30 (1/dia), evento educativo validado 50 (1/semana), missão coletiva 100 e meta de participação 150 (1/semana/equipe). Desafios grátis, sem aposta, gerados no servidor com gabarito guardado no banco, tentativa única com prazo e conferência no banco.
+- Classificação: índice = média individual do roster congelado (inativos contam) + bônus coletivos; total bruto mostrado à parte. Desempate: conclusão, acerto e sorteio auditado. MVP = maior pontuação individual entre elegíveis.
+- Prêmios por temporada: 1º 500, 2º 300, 3º 150, MVP 100 (teto 1.050, só muda antes de começar, auditado). Pote da equipe dividido em inteiros entre elegíveis (roster + desafios em 2 dias diferentes); sobra de 1 ponto pela ordem do ID. Sem elegível, nada é pago nem redistribuído. MVP acumula com a equipe.
+- Liquidação: prévia calculada no servidor, aprovação com o hash da prévia, crédito atômico e idempotente na carteira (`points_ledger` motivo LEAGUE_PRIZE, chave temporada + categoria + pessoa), aviso LEAGUE_PRIZE, publicação automática no Feed (início e resultado, uma por temporada). Correções depois só por lançamento compensatório (LEAGUE_ADJUST) com motivo.
+- Assistente: cálculo da mão no aparelho; recomendação da estratégia básica (4–8 baralhos) conforme regras configuradas. Em partida real fica desligada até a liderança confirmar regras e permissão (`live_tips`); no Treino aparece. Rodadas marcadas pela pessoa são só estatística autodeclarada.
+- Conquistas sem valor monetário (Realeza Bræts, Mestre das Cartas, Diamond Player, Team Player, Hall da Fama, Blackjack Elite), com título de 7 dias no perfil.
+
 **RN16 — Chat (Bræts Chat 2.0)** *(PDF `Braets_Chat_2.0.pdf`; migrations 0009–0011)*
 - Todos os usuários da Aba Social, inclusive `WAITLIST`, podem usar o chat.
 - Formatos: **grupo da Família Bræts** (todos entram sozinhos, ninguém sai; a staff administra), **conversas privadas** e **grupos** criados por qualquer integrante (categorias Geral, Eventos e Equipes; Administração e Moderação só pela staff). Até 256 pessoas por grupo, 20 grupos criados por pessoa.

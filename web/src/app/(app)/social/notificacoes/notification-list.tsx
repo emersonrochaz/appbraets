@@ -23,6 +23,8 @@ function describe(n: AppNotification): { text: string; href: string } {
       return { text: `curtiu seu comentário${preview}`, href: post };
     case "WELCOME_BONUS":
       return { text: n.preview ?? "Você ganhou 50 pontos de boas-vindas!", href: "/social/eu" };
+    case "LEAGUE_PRIZE":
+      return { text: n.preview ?? "Você ganhou um prêmio na Liga BlackJack!", href: "/inicio/carteira" };
     case "POST_COMMENT":
       return { text: `comentou na sua publicação${preview}`, href: post };
     case "POST_TAG":
@@ -80,12 +82,12 @@ export function NotificationList({ initial }: { initial: AppNotification[] }) {
                 <Avatar name={n.actor_nickname} url={n.actor_avatar_url} role={n.actor_role ?? undefined} size={44} />
               ) : (
                 <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-full bg-roxo/30 text-xl">
-                  {n.type === "WELCOME_BONUS" ? "🎁" : "📅"}
+                  {n.type === "WELCOME_BONUS" ? "🎁" : n.type === "LEAGUE_PRIZE" ? "🏆" : "📅"}
                 </span>
               )}
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="line-clamp-3 break-words">
-                  <strong>{n.actor_nickname ?? (n.type === "WELCOME_BONUS" ? "Família Bræts" : "Sunday City")}</strong> {d.text}
+                  <strong>{n.actor_nickname ?? (n.type === "WELCOME_BONUS" ? "Família Bræts" : n.type === "LEAGUE_PRIZE" ? "Liga BlackJack" : "Sunday City")}</strong> {d.text}
                 </span>
                 <span className="text-xs text-texto-3">{timeAgo(n.created_at)}</span>
               </span>

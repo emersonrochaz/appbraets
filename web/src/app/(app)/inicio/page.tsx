@@ -10,6 +10,7 @@ import { requireMember } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { isStaffProfile } from "@/lib/types";
 import { GemsForm } from "./gems-form";
+import type { LeagueHome } from "@/lib/blackjack/league";
 import { HubCheckin, HubSection, RetryCard, type HubSummary } from "./hub-client";
 import { FamilyStat, Missions, Shortcuts, Wallet } from "./hub-parts";
 import { EventsSection, FeedStripSection, HighlightsSection, SectionSkeleton, TeamSection } from "./sections";
@@ -31,10 +32,12 @@ function greeting() {
 export default async function InicioPage() {
   const profile = await requireMember();
   const supabase = await createClient();
-  const [{ data: stats, error: statsError }, { data: summaryData, error: summaryError }] = await Promise.all([
+  const [{ data: stats, error: statsError }, { data: summaryData, error: summaryError }, { data: leagueData }] = await Promise.all([
     supabase.rpc("home_stats"),
     supabase.rpc("hub_summary"),
+    supabase.rpc("league_home"),
   ]);
+  const league = (leagueData as LeagueHome | null)?.visible ? (leagueData as LeagueHome) : null;
   const s = stats as Stats | null;
   const summary = summaryError ? null : (summaryData as HubSummary | null);
   const morning = s ? new Date(s.cycle_started_at).getUTCHours() === 12 : false;
@@ -118,12 +121,12 @@ export default async function InicioPage() {
       </Suspense>
 
       <Suspense fallback={<SectionSkeleton title="a sua equipe" />}>
-        <TeamSection profile={profile} />
+        <TeamSection profile={profile} league={league} />
       </Suspense>
 
       <HubSection id="missoes" title="Missões de hoje">
         {summary ? (
-          <Missions summary={summary} />
+          <Missions summary={summary} league={league} />
         ) : (
           <RetryCard what="as missões" />
         )}

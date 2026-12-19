@@ -7,11 +7,14 @@ import type { Post } from "@/lib/types";
  * (valem 1 hora) só para as publicações que a pessoa pode ver (a regra está no Storage).
  */
 export async function withMediaUrls(supabase: SupabaseClient, posts: Post[], onlyFirst = false): Promise<Post[]> {
-  const paths = posts.flatMap((p) => (onlyFirst ? p.media.slice(0, 1) : p.media).map((m) => m.path));
-  if (!paths.length) return posts;
-  const { data } = await supabase.storage.from("posts").createSignedUrls(paths, 3600);
+  // Caminho começando com "/" é arte do próprio app (ex.: publicações automáticas da Liga BlackJack).
+  const paths = posts.flatMap((p) => (onlyFirst ? p.media.slice(0, 1) : p.media).map((m) => m.path)).filter((p) => !p.startsWith("/"));
+  const { data } = paths.length ? await supabase.storage.from("posts").createSignedUrls(paths, 3600) : { data: [] };
   const url = new Map((data ?? []).map((d) => [d.path, d.signedUrl]));
-  return posts.map((p) => ({ ...p, media: p.media.map((m) => ({ ...m, url: url.get(m.path) ?? undefined })) }));
+  return posts.map((p) => ({
+    ...p,
+    media: p.media.map((m) => ({ ...m, url: m.path.startsWith("/") ? m.path : (url.get(m.path) ?? undefined) })),
+  }));
 }
 
 /** Links assinados (1 hora) das fotos de stories e destaques, no bucket privado `stories`. */
