@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { requireProfile } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import type { ChatMessage, ConversationHeader } from "@/lib/chat";
+import { DEFAULT_LIMITS, type ChatLimits } from "@/lib/stickers";
 import { Conversation } from "./conversation";
 
 export const metadata: Metadata = { title: "Conversa" };
@@ -20,7 +21,10 @@ export default async function ConversaPage({ params, searchParams }: PageProps<"
   const { data: h } = await supabase.rpc("conversation_header", { p_conv: id });
   const header = h as ConversationHeader | null;
   if (!header) notFound();
-  const { data: rows } = await supabase.rpc("chat_history", { p_conv: id, p_limit: PAGE });
+  const [{ data: rows }, { data: lim }] = await Promise.all([
+    supabase.rpc("chat_history", { p_conv: id, p_limit: PAGE }),
+    supabase.from("chat_limits").select("*").maybeSingle(),
+  ]);
   let messages = (rows ?? []) as ChatMessage[];
   // Abre na primeira não lida: se ela for mais antiga que a página, traz até 200 mensagens.
   const firstIsUnread = messages.length === PAGE && messages[0].created_at > header.me.last_read_at && messages[0].sender.id !== me.id;
@@ -35,6 +39,7 @@ export default async function ConversaPage({ params, searchParams }: PageProps<"
       initial={messages}
       hasMore={messages.length >= PAGE}
       focus={focus}
+      limits={(lim as ChatLimits | null) ?? DEFAULT_LIMITS}
       me={{ id: me.id, username: me.username, nickname: me.nickname, avatar_url: me.avatar_url, role: me.role }}
     />
   );

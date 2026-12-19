@@ -7,6 +7,12 @@ import { errorMessage, useToast } from "@/components/overlay";
 import { Avatar } from "@/components/ui";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { requestProfileCheck } from "@/lib/unread";
+import { removeChatFiles, verifyUpload } from "../../actions";
+import { downloadFile, stopAllPlayback, uploadWithProgress } from "@/lib/chat-media";
+import { DEFAULT_LIMITS, type ChatLimits, type Sticker } from "@/lib/stickers";
+import { AttachPreview, voiceJob, type Job, type Source } from "./attach";
+import type { RecentGif } from "./expressions";
+import { MediaViewer, metaOf } from "./media";
 import {
   dayKey,
   dayLabel,
@@ -20,7 +26,7 @@ import {
 import { AVAILABILITY_LABEL } from "@/lib/types";
 import { Bubble } from "./bubble";
 import { Composer, type ComposerMode } from "./composer";
-import { ConvAvatar, ConversationInfo, ConversationMenu, DeleteSheet, FavoritesSheet, ForwardSheet, InfoSheet, MessageMenu, ReportSheet } from "./sheets";
+import { ConvAvatar, ConversationInfo, ConversationMenu, DeleteSheet, FavoritesSheet, ForwardSheet, InfoSheet, MessageMenu, ReportSheet, SaveStickerSheet } from "./sheets";
 
 const PAGE = 50;
 const TYPING_TTL = 5000;
@@ -28,6 +34,13 @@ const TYPING_TTL = 5000;
 type Typing = { name: string; until: number };
 
 const noopSubscribe = () => () => {};
+
+function without<T>(o: Record<string, T>, key: string): Record<string, T> {
+  if (!(key in o)) return o;
+  const next = { ...o };
+  delete next[key];
+  return next;
+}
 
 /** Altura e posição da área visível (o teclado do iPhone encolhe a tela sem avisar o layout). */
 function useVisualViewport() {
@@ -47,13 +60,14 @@ function useVisualViewport() {
   return vv;
 }
 
-export function Conversation({ header: initialHeader, initial, hasMore: initialHasMore, me, focus }: {
+export function Conversation({ header: initialHeader, initial, hasMore: initialHasMore, me, focus, limits = DEFAULT_LIMITS }: {
   header: ConversationHeader;
   initial: ChatMessage[];
   hasMore: boolean;
   me: ChatUser;
   /** Mensagem a mostrar ao abrir (resultado da busca da central). */
   focus?: string | null;
+  limits?: ChatLimits;
 }) {
   const id = initialHeader.id;
   const router = useRouter();
@@ -75,6 +89,24 @@ export function Conversation({ header: initialHeader, initial, hasMore: initialH
   const [sheet, setSheet] = useState<{ kind: "delete" | "forward" | "info" | "report"; m: ChatMessage } | null>(null);
   const [panel, setPanel] = useState<"menu" | "info" | "favorites" | null>(null);
   const [search, setSearch] = useState<{ q: string; results: { message_id: string; sender_nickname: string; content: string; created_at: string }[] } | null>(null);
+
+  const [progress, setProgress] = useState<Record<string, number>>({});
+  const [attachFiles, setAttachFiles] = useState<{ files: File[]; source: Source } | null>(null);
+  const [viewer, setViewer] = useState<string | null>(null);
+  const jobs = useRef(new Map<string, Job>());
+  const [saveSticker, setSaveSticker] = useState<string | null>(null);
+
+  // Sair da conversa (ou o app ir para o fundo): nenhum áudio continua tocando (RF-15).
+  useEffect(() => {
+    const onHide = () => document.visibilityState === "hidden" && stopAllPlayback();
+    document.addEventListener("visibilitychange", onHide);
+    const pending = jobs.current;
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      stopAllPlayback();
+      pending.forEach((j) => j.abort?.abort());
+    };
+  }, []);
 
   const scroller = useRef<HTMLDivElement>(null);
   const atBottomRef = useRef(true);
@@ -401,25 +433,97 @@ export function Conversation({ header: initialHeader, initial, hasMore: initialH
 
   // ---------------------------------------------------------------- ações
 
-  const deliver = useCallback(
-    async (local: ChatMessage) => {
-      const { data, error } = await supabaseBrowser().rpc("send_message", {
-        p_conv: id,
-        p_client_id: local.client_id,
-        p_content: local.content,
-        p_reply_to: local.reply?.id ?? null,
-      });
-      if (error) {
-        setMessages((cur) => cur.map((m) => (m.client_id === local.client_id && m.local ? { ...m, local: "failed" } : m)));
-        toast(errorMessage(error), "erro");
-        return;
-      }
-      setMessages((cur) => mergeMessages(cur, [data as ChatMessage]));
+  const fail = useCallback(
+    (local: ChatMessage, msg: string) => {
+      setMessages((cur) => cur.map((m) => (m.client_id === local.client_id && m.local ? { ...m, local: "failed" } : m)));
+      setProgress((p) => without(p, local.id));
+      toast(msg, "erro");
     },
-    [id, toast],
+    [toast],
   );
 
-  const send = (text: string) => {
+  /** Sobe os arquivos que faltam (com progresso), confere no servidor e grava a mensagem. */
+  const deliverMedia = useCallback(
+    async (local: ChatMessage, job: Job) => {
+      const supabase = supabaseBrowser();
+      if (!job.existing) {
+        const totalBytes = job.uploads.reduce((n, u) => n + u.blob.size, 0) || 1;
+        let done = job.uploads.filter((u) => u.path).reduce((n, u) => n + u.blob.size, 0);
+        job.abort = new AbortController();
+        for (const u of job.uploads) {
+          if (u.path) continue;
+          const path = `${me.id}/${id}/${crypto.randomUUID()}.${u.ext}`;
+          const base = done;
+          await uploadWithProgress("chat", path, u.blob, u.mime, (p) => setProgress((x) => ({ ...x, [local.id]: Math.min(0.98, (base + p * u.blob.size) / totalBytes) })), job.abort.signal);
+          const check = await verifyUpload("chat", path, u.expect);
+          if (check.error) throw new Error(check.error);
+          u.path = path;
+          done += u.blob.size;
+        }
+      }
+      const files = job.existing ?? job.uploads.map((u) => u.path!);
+      const { data, error } = await supabase.rpc("send_media", {
+        p_conv: id,
+        p_client_id: local.client_id,
+        p_kind: job.kind,
+        p_caption: local.content,
+        p_reply_to: local.reply?.id ?? null,
+        p_meta: { ...job.meta, files },
+      });
+      if (error) throw new Error(errorMessage(error));
+      jobs.current.delete(local.client_id!);
+      setProgress((p) => without(p, local.id));
+      setMessages((cur) => mergeMessages(cur, [data as ChatMessage]));
+      setTimeout(() => job.localUrls.forEach((u) => URL.revokeObjectURL(u)), 30_000);
+    },
+    [id, me.id],
+  );
+
+  const deliver = useCallback(
+    async (local: ChatMessage) => {
+      const supabase = supabaseBrowser();
+      if (local.kind === "TEXT" || local.kind === "STICKER") {
+        const { data, error } =
+          local.kind === "TEXT"
+            ? await supabase.rpc("send_message", { p_conv: id, p_client_id: local.client_id, p_content: local.content, p_reply_to: local.reply?.id ?? null })
+            : await supabase.rpc("send_sticker", {
+                p_conv: id,
+                p_client_id: local.client_id,
+                p_sticker: (local.metadata as { sticker_id?: string }).sticker_id,
+                p_reply_to: local.reply?.id ?? null,
+              });
+        if (error) return fail(local, errorMessage(error));
+        setMessages((cur) => mergeMessages(cur, [data as ChatMessage]));
+        return;
+      }
+      const job = jobs.current.get(local.client_id!);
+      if (!job) return fail(local, "O arquivo não está mais neste aparelho. Escolha de novo.");
+      try {
+        await deliverMedia(local, job);
+      } catch (e) {
+        if ((e as Error).name === "AbortError") return;
+        fail(local, (e as Error).message || "Não deu para enviar.");
+      }
+    },
+    [id, fail, deliverMedia],
+  );
+
+  const openMedia = useCallback((m: ChatMessage) => setViewer(m.id), []);
+
+  const cancelUpload = useCallback((m: ChatMessage) => {
+    const job = m.client_id ? jobs.current.get(m.client_id) : undefined;
+    job?.abort?.abort();
+    if (job) {
+      jobs.current.delete(m.client_id!);
+      const uploaded = job.uploads.filter((u) => u.path).map((u) => `chat:${u.path}`);
+      if (uploaded.length) void removeChatFiles(uploaded);
+      setTimeout(() => job.localUrls.forEach((u) => URL.revokeObjectURL(u)), 1000);
+    }
+    setProgress((p) => without(p, m.id));
+    setMessages((cur) => cur.filter((x) => x.id !== m.id));
+  }, []);
+
+  const enqueue = (kind: ChatMessage["kind"], content: string | null, metadata: Record<string, unknown> | null, job?: Job) => {
     if (detached) void backToEnd();
     const clientId = crypto.randomUUID();
     const reply = mode?.kind === "reply" ? mode.m : null;
@@ -427,9 +531,9 @@ export function Conversation({ header: initialHeader, initial, hasMore: initialH
       id: `local-${clientId}`,
       conversation_id: id,
       client_id: clientId,
-      kind: "TEXT",
-      content: text,
-      metadata: null,
+      kind,
+      content,
+      metadata,
       created_at: new Date().toISOString(),
       edited_at: null,
       updated_at: null,
@@ -444,6 +548,10 @@ export function Conversation({ header: initialHeader, initial, hasMore: initialH
       favorite: false,
       local: "pending",
     };
+    if (job) {
+      jobs.current.set(clientId, job);
+      setProgress((p) => ({ ...p, [local.id]: 0 }));
+    }
     setMode(null);
     sendTyping(true);
     atBottomRef.current = true;
@@ -451,10 +559,40 @@ export function Conversation({ header: initialHeader, initial, hasMore: initialH
     void deliver(local);
   };
 
+  const send = (text: string) => enqueue("TEXT", text, null);
+
+  const sendJob = (job: Job, caption: string | null) =>
+    enqueue(job.kind, caption, { ...job.meta, files: [], local_urls: job.localUrls }, job);
+
+  const sendJobs = (list: Job[], caption: string) => {
+    setAttachFiles(null);
+    // A legenda vai na primeira foto/vídeo/documento (como no WhatsApp).
+    list.forEach((j, i) => sendJob(j, i === 0 && j.kind !== "VOICE" && caption ? caption : null));
+  };
+
+  const sendSticker = (st: Sticker) =>
+    enqueue("STICKER", null, {
+      sticker_id: st.id, image: st.image, image_mime: st.image_mime, animated: st.animated, audio: st.audio ?? null,
+      audio_mime: st.audio_mime ?? null, has_audio: st.has_audio, width: st.width, height: st.height,
+    });
+
+  const sendGif = (g: RecentGif) =>
+    sendJob(
+      { kind: "GIF", uploads: [], existing: [g.path], meta: { width: g.width ?? undefined, height: g.height ?? undefined, mime: g.mime }, localUrls: [] },
+      null,
+    );
+
   const retry = (m: ChatMessage) => {
     setMessages((cur) => cur.map((x) => (x.id === m.id ? { ...x, local: "pending" } : x)));
+    if (m.client_id && jobs.current.has(m.client_id)) setProgress((p) => ({ ...p, [m.id]: 0 }));
     void deliver({ ...m, local: "pending" });
   };
+
+  const viewList = useMemo(
+    () => messages.filter((x) => !x.local && !x.deleted && ["IMAGE", "VIDEO", "GIF"].includes(x.kind) && !metaOf(x).expired),
+    [messages],
+  );
+  const viewIndex = viewer ? viewList.findIndex((x) => x.id === viewer) : -1;
 
   const edit = async (m: ChatMessage, text: string) => {
     const { data, error } = await supabaseBrowser().rpc("edit_message", { p_id: m.id, p_content: text });
@@ -496,8 +634,8 @@ export function Conversation({ header: initialHeader, initial, hasMore: initialH
     const supabase = supabaseBrowser();
     const { data, error } = await supabase.rpc("delete_message", { p_id: m.id, p_for_all: forAll });
     if (error) return toast(errorMessage(error), "erro");
-    const files = ((data ?? []) as string[]).filter((p) => p.startsWith("chat:")).map((p) => p.slice(5));
-    if (files.length) await supabase.storage.from("chat").remove(files);
+    const files = (data ?? []) as string[];
+    if (files.length) void removeChatFiles(files);
     if (forAll) {
       void sync();
       toast("Mensagem apagada para todos");
@@ -735,6 +873,9 @@ export function Conversation({ header: initialHeader, initial, hasMore: initialH
                   onJump={(x) => void jumpTo(x)}
                   onReact={(x, e) => void react(x, e)}
                   onRetry={retry}
+                  progress={progress[m.id]}
+                  onOpenMedia={openMedia}
+                  onCancelUpload={cancelUpload}
                 />
               </Fragment>
             ))}
@@ -771,6 +912,11 @@ export function Conversation({ header: initialHeader, initial, hasMore: initialH
                 onFocus={() => {
                   if (atBottomRef.current) setTimeout(() => scrollToBottom(), 250);
                 }}
+                onFiles={(files, source) => setAttachFiles({ files, source })}
+                onVoice={(v) => sendJob(voiceJob(v), null)}
+                onSticker={sendSticker}
+                onGif={sendGif}
+                voiceMaxSeconds={limits.voice_max_seconds}
               />
             ) : (
               <div className="h-11" />
@@ -800,7 +946,23 @@ export function Conversation({ header: initialHeader, initial, hasMore: initialH
         onInfo={(m) => setSheet({ kind: "info", m })}
         onReport={(m) => setSheet({ kind: "report", m })}
         onDelete={(m) => setSheet({ kind: "delete", m })}
+        onDownload={(m) => {
+          const meta = metaOf(m);
+          const path = meta.files?.[0];
+          if (!path) return;
+          const name = meta.name ?? `braets-${m.id.slice(0, 8)}.${path.split(".").pop() ?? "bin"}`;
+          void downloadFile("chat", path, name).catch((e: Error) => toast(e.message, "erro"));
+        }}
+        onStickerFavorite={async (m) => {
+          const sid = (m.metadata as { sticker_id?: string } | null)?.sticker_id;
+          if (!sid) return;
+          const { data, error } = await supabaseBrowser().rpc("toggle_sticker_favorite", { p_id: sid });
+          if (error) return toast(errorMessage(error), "erro");
+          toast(data ? "Figurinha nas suas favoritas" : "Figurinha tirada das favoritas");
+        }}
+        onStickerSave={(m) => setSaveSticker((m.metadata as { sticker_id?: string } | null)?.sticker_id ?? null)}
       />
+      <SaveStickerSheet stickerId={saveSticker} onClose={() => setSaveSticker(null)} />
       <DeleteSheet m={sheet?.kind === "delete" ? sheet.m : null} meId={me.id} isAdmin={header.is_admin} onClose={() => setSheet(null)} onDelete={removeMessage} />
       <ForwardSheet m={sheet?.kind === "forward" ? sheet.m : null} currentId={id} onClose={() => setSheet(null)} />
       <InfoSheet m={sheet?.kind === "info" ? sheet.m : null} showRead={showRead} onClose={() => setSheet(null)} />
@@ -813,6 +975,16 @@ export function Conversation({ header: initialHeader, initial, hasMore: initialH
         onInfo={() => setPanel("info")}
         onFavorites={() => setPanel("favorites")}
       />
+      <AttachPreview
+        files={attachFiles?.files ?? null}
+        source={attachFiles?.source ?? "media"}
+        maxMb={limits.media_max_mb}
+        onClose={() => setAttachFiles(null)}
+        onSend={sendJobs}
+      />
+      {viewIndex >= 0 ? (
+        <MediaViewer list={viewList} index={viewIndex} onIndex={(i) => setViewer(viewList[i]?.id ?? null)} onClose={() => setViewer(null)} />
+      ) : null}
       <ConversationInfo open={panel === "info"} header={header} onClose={() => setPanel(null)} onJump={(x) => void jumpTo(x)} />
       <FavoritesSheet open={panel === "favorites"} conversationId={id} onClose={() => setPanel(null)} onJump={(x) => void jumpTo(x)} />
     </div>

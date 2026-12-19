@@ -3,6 +3,7 @@ import { memo, useRef, useState, type ReactNode } from "react";
 import { Avatar } from "@/components/ui";
 import { hourMinute, URL_RE, type ChatMessage, type Receipt } from "@/lib/chat";
 import { ROLE_COLOR, ROLE_LABEL } from "@/lib/types";
+import { MediaBody, StickerBody } from "./media";
 
 const LONG_PRESS = 450;
 const SWIPE = 64;
@@ -70,13 +71,17 @@ type Props = {
   onJump: (id: string) => void;
   onReact: (m: ChatMessage, emoji: string) => void;
   onRetry: (m: ChatMessage) => void;
+  /** Envio de arquivo em andamento (0–1). */
+  progress?: number;
+  onOpenMedia: (m: ChatMessage) => void;
+  onCancelUpload: (m: ChatMessage) => void;
 };
 
 /**
  * Balão: segurar (ou botão direito) abre o menu; arrastar para a direita responde;
  * tocar na citação vai até a original.
  */
-export const Bubble = memo(function Bubble({ m, mine, group, firstOfRun, lastOfRun, receipt, highlighted, onMenu, onReply, onJump, onReact, onRetry }: Props) {
+export const Bubble = memo(function Bubble({ m, mine, group, firstOfRun, lastOfRun, receipt, highlighted, onMenu, onReply, onJump, onReact, onRetry, progress, onOpenMedia, onCancelUpload }: Props) {
   const [dx, setDx] = useState(0);
   const start = useRef<{ x: number; y: number; t: number; swiping: boolean; cancelled: boolean } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -121,6 +126,8 @@ export const Bubble = memo(function Bubble({ m, mine, group, firstOfRun, lastOfR
   };
 
   const showName = group && !mine && firstOfRun;
+  const sticker = m.kind === "STICKER" && !m.deleted;
+  const media = !m.deleted && ["IMAGE", "VIDEO", "GIF", "FILE", "VOICE"].includes(m.kind);
   const radius = mine
     ? `rounded-2xl ${firstOfRun ? "rounded-tr-md" : ""}`
     : `rounded-2xl ${firstOfRun ? "rounded-tl-md" : ""}`;
@@ -161,12 +168,12 @@ export const Bubble = memo(function Bubble({ m, mine, group, firstOfRun, lastOfR
             }
           }}
           style={{ transform: dx ? `translateX(${dx}px)` : undefined, touchAction: "pan-y", WebkitTouchCallout: "none" }}
-          className={`select-none px-2.5 pb-1 pt-1.5 text-[15px] leading-snug outline-none ${radius} ${
-            mine ? "bg-roxo text-white" : "bg-uva text-texto"
+          className={`select-none text-[15px] leading-snug outline-none ${
+            sticker ? "bg-transparent text-texto" : `${radius} ${mine ? "bg-roxo text-white" : "bg-uva text-texto"} ${media ? "p-1" : "px-2.5 pb-1 pt-1.5"}`
           } ${dx ? "" : "transition-transform"}`}
         >
           {showName ? (
-            <span className="mb-0.5 flex items-center gap-1.5 text-[13px] font-bold" style={{ color: ROLE_COLOR[m.sender.role] }}>
+            <span className={`mb-0.5 flex items-center gap-1.5 text-[13px] font-bold ${media || sticker ? "px-1.5 pt-0.5" : ""}`} style={{ color: ROLE_COLOR[m.sender.role] }}>
               <span className="truncate">{m.sender.nickname}</span>
               <span className="shrink-0 text-[11px] font-semibold opacity-80">{ROLE_LABEL[m.sender.role]}</span>
             </span>
@@ -193,10 +200,27 @@ export const Bubble = memo(function Bubble({ m, mine, group, firstOfRun, lastOfR
             <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
               <RichText text={m.content ?? ""} />
             </p>
+          ) : sticker ? (
+            <StickerBody m={m} />
+          ) : media ? (
+            <>
+              <MediaBody m={m} progress={progress} onOpen={onOpenMedia} onCancel={onCancelUpload} />
+              {m.content ? (
+                <p className="whitespace-pre-wrap break-words px-1.5 pt-1 [overflow-wrap:anywhere]">
+                  <RichText text={m.content} />
+                </p>
+              ) : null}
+            </>
           ) : (
             <p className="italic opacity-80">{previewKind(m.kind)}</p>
           )}
-          <span className={`float-right ml-2 mt-1 flex translate-y-0.5 items-center gap-1 text-[11px] ${mine ? "text-white/75" : "text-texto-3"}`}>
+          <span
+            className={`flex items-center gap-1 text-[11px] ${
+              sticker
+                ? "ml-auto mt-0.5 w-fit rounded-full bg-noite/70 px-1.5 py-0.5 text-texto-2"
+                : `float-right ml-2 mt-1 translate-y-0.5 ${mine ? "text-white/75" : "text-texto-3"}`
+            } ${media ? "px-1.5" : ""}`}
+          >
             {m.pinned ? <span aria-label="fixada">📌</span> : null}
             {m.favorite ? <span aria-label="favorita">⭐</span> : null}
             {m.edited_at && !m.deleted ? <span>editada</span> : null}

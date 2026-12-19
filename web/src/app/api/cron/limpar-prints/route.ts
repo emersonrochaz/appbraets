@@ -8,6 +8,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * - Bræts Social: de quem tem mais de 30 publicações, apaga as que passam das 30 mais
  *   recentes e têm mais de 30 dias (as fixadas ficam), para poupar o armazenamento.
  * - Stories: os vencidos (24 h) saem; as fotos que não estão em nenhum destaque saem do Storage.
+ * - Chat 2.0: fotos, vídeos, documentos e áudios mais velhos que o prazo (Admin → limites,
+ *   padrão 90 dias) saem do Storage; a mensagem fica como "mídia expirada". Envios abandonados
+ *   (subiram e não viraram mensagem/figurinha em 1 dia) também saem. Figurinhas ficam.
  */
 export async function GET(request: NextRequest) {
   const { cronSecret } = serverEnv();
@@ -18,7 +21,8 @@ export async function GET(request: NextRequest) {
   const posts = await purgePosts(admin);
   const stories = await purgeStories(admin);
   const prints = await purgePrints(admin);
-  return NextResponse.json({ ...prints, posts_photos_removed: posts, stories_photos_removed: stories });
+  const chat = await purgeChat(admin);
+  return NextResponse.json({ ...prints, posts_photos_removed: posts, stories_photos_removed: stories, chat_files_removed: chat });
 }
 
 async function purgeStories(admin: ReturnType<typeof createAdminClient>) {
@@ -29,6 +33,22 @@ async function purgeStories(admin: ReturnType<typeof createAdminClient>) {
     await admin.storage.from("stories").remove(paths.slice(i, i + 500));
   }
   return paths.length;
+}
+
+async function purgeChat(admin: ReturnType<typeof createAdminClient>) {
+  const { data, error } = await admin.rpc("purge_chat_media", {});
+  if (error || !Array.isArray(data) || !data.length) return 0;
+  const byBucket = new Map<string, string[]>();
+  for (const p of data as string[]) {
+    const i = p.indexOf(":");
+    if (i < 1) continue;
+    const bucket = p.slice(0, i);
+    byBucket.set(bucket, [...(byBucket.get(bucket) ?? []), p.slice(i + 1)]);
+  }
+  for (const [bucket, list] of byBucket) {
+    for (let i = 0; i < list.length; i += 500) await admin.storage.from(bucket).remove(list.slice(i, i + 500));
+  }
+  return data.length;
 }
 
 async function purgePosts(admin: ReturnType<typeof createAdminClient>) {

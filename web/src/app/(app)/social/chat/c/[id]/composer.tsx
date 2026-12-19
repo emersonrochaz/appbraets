@@ -1,8 +1,12 @@
 "use client";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { EmojiPicker } from "@/components/emoji-picker";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { rememberEmoji } from "@/components/emoji-picker";
 import { draftKey, type ChatMessage } from "@/lib/chat";
+import { ACCEPT } from "@/lib/chat-media";
+import type { Sticker } from "@/lib/stickers";
 import { previewKind } from "./bubble";
+import { ExpressionPanel, type RecentGif } from "./expressions";
+import { SendIcon, VoiceRecorder, type VoiceResult } from "./voice";
 
 const MAX = 4000;
 
@@ -22,7 +26,11 @@ export function Composer({
   onEdit,
   onTyping,
   onFocus,
-  extra,
+  onFiles,
+  onVoice,
+  onSticker,
+  onGif,
+  voiceMaxSeconds,
 }: {
   conversationId: string;
   meId: string;
@@ -32,8 +40,12 @@ export function Composer({
   onEdit: (m: ChatMessage, text: string) => Promise<boolean>;
   onTyping: () => void;
   onFocus?: () => void;
-  /** Botões a mais à esquerda (anexos, a partir da Fase 2). */
-  extra?: ReactNode;
+  /** Arquivos escolhidos (fotos/vídeos/documentos/áudio): abre a prévia com legenda. */
+  onFiles: (files: File[], source: "media" | "doc" | "audio" | "gif") => void;
+  onVoice: (v: VoiceResult) => void;
+  onSticker: (s: Sticker) => void;
+  onGif: (g: RecentGif) => void;
+  voiceMaxSeconds: number;
 }) {
   const [text, setText] = useState(() => {
     if (typeof window === "undefined") return "";
@@ -45,6 +57,13 @@ export function Composer({
   });
   const [emojis, setEmojis] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [attach, setAttach] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const pickMedia = useRef<HTMLInputElement>(null);
+  const pickCamera = useRef<HTMLInputElement>(null);
+  const pickVideo = useRef<HTMLInputElement>(null);
+  const pickDoc = useRef<HTMLInputElement>(null);
+  const pickAudio = useRef<HTMLInputElement>(null);
   const area = useRef<HTMLTextAreaElement>(null);
   const [draftBeforeEdit, setDraftBeforeEdit] = useState<string | null>(null);
 
@@ -122,6 +141,13 @@ export function Composer({
   };
 
   const canSend = text.trim().length > 0 && !busy;
+  const showMic = !text.trim() && mode?.kind !== "edit";
+
+  const pick = (e: React.ChangeEvent<HTMLInputElement>, source: "media" | "doc" | "audio") => {
+    const files = [...(e.target.files ?? [])];
+    e.target.value = "";
+    if (files.length) onFiles(files.slice(0, 10), source);
+  };
 
   return (
     <div className="flex flex-col gap-1.5">
@@ -140,10 +166,56 @@ export function Composer({
       ) : null}
 
       {emojis ? (
-        <div className="rounded-2xl bg-uva p-2">
-          <EmojiPicker onPick={insert} />
+        <ExpressionPanel
+          conversationId={conversationId}
+          onEmoji={(e) => {
+            rememberEmoji(e);
+            insert(e);
+          }}
+          onSticker={(st) => onSticker(st)}
+          onGif={(g) => {
+            setEmojis(false);
+            onGif(g);
+          }}
+          onGifFile={(f) => {
+            setEmojis(false);
+            onFiles([f], "gif");
+          }}
+        />
+      ) : null}
+
+      {attach ? (
+        <div role="menu" aria-label="Anexar" className="grid grid-cols-5 gap-1 rounded-2xl bg-uva p-2">
+          {(
+            [
+              ["🖼️", "Galeria", pickMedia],
+              ["📷", "Câmera", pickCamera],
+              ["🎥", "Vídeo", pickVideo],
+              ["📄", "Documento", pickDoc],
+              ["🎵", "Áudio", pickAudio],
+            ] as const
+          ).map(([icon, label, ref]) => (
+            <button
+              key={label}
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setAttach(false);
+                ref.current?.click();
+              }}
+              className="flex flex-col items-center gap-1 rounded-xl py-2 text-xs text-texto-2 hover:bg-uva-clara"
+            >
+              <span className="flex size-11 items-center justify-center rounded-full bg-uva-clara text-xl">{icon}</span>
+              {label}
+            </button>
+          ))}
         </div>
       ) : null}
+      <input ref={pickMedia} type="file" accept={ACCEPT.media} multiple hidden onChange={(e) => pick(e, "media")} />
+      <input ref={pickCamera} type="file" accept="image/*" capture="environment" hidden onChange={(e) => pick(e, "media")} />
+      <input ref={pickVideo} type="file" accept="video/*" capture="environment" hidden onChange={(e) => pick(e, "media")} />
+      <input ref={pickDoc} type="file" accept={ACCEPT.doc} multiple hidden onChange={(e) => pick(e, "doc")} />
+      <input ref={pickAudio} type="file" accept={ACCEPT.audio} hidden onChange={(e) => pick(e, "audio")} />
 
       <form
         className="flex items-end gap-1.5"
@@ -152,61 +224,90 @@ export function Composer({
           void submit();
         }}
       >
-        {extra}
-        <div className="flex min-h-11 min-w-0 flex-1 items-end rounded-[22px] border border-borda bg-uva-clara pl-1 focus-within:border-lilas">
-          <button
-            type="button"
-            onClick={() => setEmojis((v) => !v)}
-            aria-label={emojis ? "Fechar emojis" : "Emojis"}
-            aria-pressed={emojis}
-            className="flex size-10 shrink-0 items-center justify-center text-xl"
-          >
-            {emojis ? "⌨️" : "😊"}
-          </button>
-          <label htmlFor={`composer-${conversationId}`} className="sr-only">
-            Mensagem
-          </label>
-          <textarea
-            id={`composer-${conversationId}`}
-            ref={area}
-            rows={1}
-            value={text}
-            maxLength={MAX}
-            enterKeyHint="send"
-            onFocus={() => {
-              setEmojis(false);
-              onFocus?.();
-            }}
-            onChange={(e) => {
-              setText(e.target.value);
-              if (e.target.value) onTyping();
-            }}
-            onKeyDown={(e) => {
-              const desktop = window.matchMedia("(pointer: fine)").matches;
-              if (e.key === "Enter" && !e.shiftKey && desktop && !e.nativeEvent.isComposing) {
-                e.preventDefault();
-                void submit();
+        {recording ? null : (
+          <div className="flex min-h-11 min-w-0 flex-1 items-end rounded-[22px] border border-borda bg-uva-clara pl-1 focus-within:border-lilas">
+            <button
+              type="button"
+              onClick={() => {
+                setAttach(false);
+                setEmojis((v) => !v);
+              }}
+              aria-label={emojis ? "Fechar emojis, GIFs e figurinhas" : "Emojis, GIFs e figurinhas"}
+              aria-pressed={emojis}
+              className="flex size-10 shrink-0 items-center justify-center text-xl"
+            >
+              {emojis ? "⌨️" : "😊"}
+            </button>
+            <label htmlFor={`composer-${conversationId}`} className="sr-only">
+              Mensagem
+            </label>
+            <textarea
+              id={`composer-${conversationId}`}
+              ref={area}
+              rows={1}
+              value={text}
+              maxLength={MAX}
+              enterKeyHint="send"
+              onFocus={() => {
+                setEmojis(false);
+                setAttach(false);
+                onFocus?.();
+              }}
+              onChange={(e) => {
+                setText(e.target.value);
+                if (e.target.value) onTyping();
+              }}
+              onKeyDown={(e) => {
+                const desktop = window.matchMedia("(pointer: fine)").matches;
+                if (e.key === "Enter" && !e.shiftKey && desktop && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  void submit();
+                }
+                if (e.key === "Escape" && mode) onCancelMode();
+              }}
+              placeholder="Mensagem"
+              className="max-h-[150px] min-w-0 flex-1 resize-none bg-transparent py-2.5 text-[16px] leading-[22px] text-texto placeholder:text-texto-3 focus:outline-none"
+            />
+            {mode?.kind !== "edit" ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setEmojis(false);
+                  setAttach((v) => !v);
+                }}
+                aria-label="Anexar"
+                aria-expanded={attach}
+                className="flex size-10 shrink-0 items-center justify-center text-texto-2"
+              >
+                <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M21 11.5l-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l9-9a3.7 3.7 0 0 1 5.2 5.2l-9 9a1.8 1.8 0 0 1-2.6-2.6l8.3-8.3" />
+                </svg>
+              </button>
+            ) : null}
+          </div>
+        )}
+        {showMic ? (
+          <VoiceRecorder
+            maxSeconds={voiceMaxSeconds}
+            onSend={onVoice}
+            onActive={(a) => {
+              setRecording(a);
+              if (a) {
+                setEmojis(false);
+                setAttach(false);
               }
-              if (e.key === "Escape" && mode) onCancelMode();
             }}
-            placeholder="Mensagem"
-            className="max-h-[150px] min-w-0 flex-1 resize-none bg-transparent py-2.5 pr-3 text-[16px] leading-[22px] text-texto placeholder:text-texto-3 focus:outline-none"
           />
-        </div>
-        <button
-          type="submit"
-          disabled={!canSend}
-          aria-label={mode?.kind === "edit" ? "Salvar edição" : "Enviar"}
-          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-roxo text-white transition-opacity disabled:opacity-40"
-        >
-          {mode?.kind === "edit" ? (
-            "✓"
-          ) : (
-            <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M3.4 20.4l17.45-7.48a1 1 0 0 0 0-1.84L3.4 3.6a.99.99 0 0 0-1.39.91L2 9.12c0 .5.37.93.87.99L17 12 2.87 13.88c-.5.07-.87.5-.87 1l.01 4.61c0 .71.73 1.2 1.39.91z" />
-            </svg>
-          )}
-        </button>
+        ) : (
+          <button
+            type="submit"
+            disabled={!canSend}
+            aria-label={mode?.kind === "edit" ? "Salvar edição" : "Enviar"}
+            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-roxo text-white transition-opacity disabled:opacity-40"
+          >
+            {mode?.kind === "edit" ? "✓" : <SendIcon />}
+          </button>
+        )}
       </form>
       {text.length > MAX - 200 ? <span className="self-end text-xs text-texto-3">{text.length}/{MAX}</span> : null}
     </div>

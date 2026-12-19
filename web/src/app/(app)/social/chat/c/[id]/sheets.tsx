@@ -5,6 +5,7 @@ import { EmojiPicker, rememberEmoji } from "@/components/emoji-picker";
 import { errorMessage, Sheet, useToast } from "@/components/overlay";
 import { Avatar, Button, Field, RoleBadge, Spinner, textareaClass } from "@/components/ui";
 import { dateTime } from "@/lib/format";
+import { useSignedUrl } from "@/lib/chat-media";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import type { ChatListItem, ChatMessage, ConversationHeader } from "@/lib/chat";
 import { AVAILABILITY_LABEL, type Role, type ShownAvailability } from "@/lib/types";
@@ -39,6 +40,9 @@ export function MessageMenu({
   onInfo,
   onReport,
   onDelete,
+  onDownload,
+  onStickerFavorite,
+  onStickerSave,
 }: {
   m: ChatMessage | null;
   meId: string;
@@ -54,6 +58,9 @@ export function MessageMenu({
   onInfo: (m: ChatMessage) => void;
   onReport: (m: ChatMessage) => void;
   onDelete: (m: ChatMessage) => void;
+  onDownload: (m: ChatMessage) => void;
+  onStickerFavorite: (m: ChatMessage) => void;
+  onStickerSave: (m: ChatMessage) => void;
 }) {
   const [more, setMore] = useState(false);
   const open = m !== null;
@@ -65,6 +72,11 @@ export function MessageMenu({
         header.can_post ? { label: "Responder", icon: "↩️", onClick: () => onReply(m) } : null,
         m.kind === "TEXT" && m.content ? { label: "Copiar texto", icon: "📋", onClick: () => onCopy(m) } : null,
         m.kind !== "POLL" ? { label: "Encaminhar", icon: "↪️", onClick: () => onForward(m) } : null,
+        ["IMAGE", "VIDEO", "GIF", "FILE", "VOICE"].includes(m.kind) && (m.metadata as { files?: string[] } | null)?.files?.length
+          ? { label: "Baixar", icon: "⬇️", onClick: () => onDownload(m) }
+          : null,
+        m.kind === "STICKER" ? { label: "Favoritar / desfavoritar figurinha", icon: "💜", onClick: () => onStickerFavorite(m) } : null,
+        m.kind === "STICKER" ? { label: "Salvar em Meus pacotes", icon: "📥", onClick: () => onStickerSave(m) } : null,
         { label: m.favorite ? "Tirar das favoritas" : "Favoritar", icon: "⭐", onClick: () => onFavorite(m) },
         canEdit(m, meId) ? { label: "Editar", icon: "✏️", onClick: () => onEdit(m) } : null,
         header.kind === "DIRECT" || header.is_admin ? { label: m.pinned ? "Desafixar" : "Fixar no topo", icon: "📌", onClick: () => onPin(m) } : null,
@@ -480,6 +492,8 @@ export function ConversationInfo({
         </section>
       ) : null}
 
+      {open ? <SharedMedia conversationId={header.id} onPick={(id) => { onClose(); onJump(id); }} /> : null}
+
       {header.kind !== "DIRECT" ? (
         <section className="flex flex-col gap-1">
           <h4 className="text-sm font-bold text-texto-2">Integrantes · {header.members_count}</h4>
@@ -542,5 +556,134 @@ export function FavoritesSheet({ open, conversationId, onClose, onJump }: { open
         </ul>
       )}
     </Sheet>
+  );
+}
+
+/** Guardar uma figurinha recebida num pacote meu (ou num pacote novo). */
+export function SaveStickerSheet({ stickerId, onClose }: { stickerId: string | null; onClose: () => void }) {
+  const [packs, setPacks] = useState<{ id: string; name: string; count: number }[] | null>(null);
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+  useEffect(() => {
+    if (!stickerId) return;
+    let alive = true;
+    void supabaseBrowser()
+      .rpc("sticker_library")
+      .then(({ data }) => {
+        const lib = data as { packs: { id: string; name: string; mine: boolean; stickers: unknown[] }[] } | null;
+        if (alive) setPacks((lib?.packs ?? []).filter((p) => p.mine).map((p) => ({ id: p.id, name: p.name, count: p.stickers.length })));
+      });
+    return () => {
+      alive = false;
+    };
+  }, [stickerId]);
+  const save = async (pack: string) => {
+    if (!stickerId || busy) return;
+    setBusy(true);
+    const { error } = await supabaseBrowser().rpc("save_sticker", { p_id: stickerId, p_pack: pack });
+    setBusy(false);
+    if (error) return toast(errorMessage(error), "erro");
+    toast("Figurinha salva no pacote");
+    onClose();
+  };
+  const create = async () => {
+    if (!name.trim() || busy) return;
+    setBusy(true);
+    const { data, error } = await supabaseBrowser().rpc("create_sticker_pack", { p_name: name.trim() });
+    setBusy(false);
+    if (error) return toast(errorMessage(error), "erro");
+    setName("");
+    await save(data as string);
+  };
+  return (
+    <Sheet open={stickerId !== null} onClose={onClose} title="Salvar figurinha">
+      {packs === null ? (
+        <span className="flex justify-center py-6 text-texto-2"><Spinner /></span>
+      ) : (
+        <div className="flex flex-col gap-3">
+          {packs.length ? (
+            <ul className="flex flex-col">
+              {packs.map((p) => (
+                <li key={p.id}>
+                  <button type="button" disabled={busy} onClick={() => void save(p.id)} className="flex min-h-12 w-full items-center justify-between border-b border-uva-clara px-1 text-left">
+                    <span>{p.name}</span>
+                    <span className="text-xs text-texto-3">{p.count} figurinhas</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-texto-2">Você ainda não tem pacotes. Crie um abaixo.</p>
+          )}
+          <div className="flex gap-2">
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value.slice(0, 40))}
+              placeholder="Novo pacote"
+              aria-label="Nome do novo pacote"
+              className="h-11 min-w-0 flex-1 rounded-xl border border-borda bg-uva-clara px-3 text-[16px] text-texto placeholder:text-texto-3 focus:border-lilas focus:outline-none"
+            />
+            <Button type="button" onClick={() => void create()} disabled={!name.trim() || busy}>
+              Criar e salvar
+            </Button>
+          </div>
+        </div>
+      )}
+    </Sheet>
+  );
+}
+
+/** Mídias e documentos compartilhados na conversa (os mais recentes). */
+function SharedMedia({ conversationId, onPick }: { conversationId: string; onPick: (id: string) => void }) {
+  const [items, setItems] = useState<ChatMessage[] | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void supabaseBrowser()
+      .rpc("conversation_media", { p_conv: conversationId, p_limit: 60 })
+      .then(({ data }) => alive && setItems((data ?? []) as ChatMessage[]));
+    return () => {
+      alive = false;
+    };
+  }, [conversationId]);
+  if (!items?.length) return null;
+  const visual = items.filter((m) => m.kind !== "FILE");
+  const docs = items.filter((m) => m.kind === "FILE");
+  return (
+    <section className="flex flex-col gap-2">
+      <h4 className="text-sm font-bold text-texto-2">Mídias e documentos · {items.length}</h4>
+      {visual.length ? (
+        <div className="grid grid-cols-4 gap-1">
+          {visual.slice(0, 24).map((m) => (
+            <SharedThumb key={m.id} m={m} onClick={() => onPick(m.id)} />
+          ))}
+        </div>
+      ) : null}
+      {docs.slice(0, 10).map((m) => (
+        <button key={m.id} type="button" onClick={() => onPick(m.id)} className="flex items-center gap-2 rounded-xl bg-uva-clara px-3 py-2 text-left text-sm">
+          📄 <span className="truncate">{(m.metadata as { name?: string } | null)?.name ?? "Documento"}</span>
+        </button>
+      ))}
+    </section>
+  );
+}
+
+function SharedThumb({ m, onClick }: { m: ChatMessage; onClick: () => void }) {
+  const files = (m.metadata as { files?: string[]; mime?: string } | null)?.files ?? [];
+  const mime = (m.metadata as { mime?: string } | null)?.mime ?? "";
+  const path = m.kind === "VIDEO" ? files[1] : files[0];
+  const url = useSignedUrl("chat", path);
+  return (
+    <button type="button" onClick={onClick} aria-label="Ver na conversa" className="relative aspect-square overflow-hidden rounded-lg bg-uva-clara">
+      {url ? (
+        mime.startsWith("video/") && m.kind !== "VIDEO" ? (
+          <video src={url} muted playsInline className="size-full object-cover" />
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={url} alt="" className="size-full object-cover" />
+        )
+      ) : null}
+      {m.kind === "VIDEO" ? <span className="absolute bottom-0.5 left-1 text-xs text-white">▶</span> : null}
+    </button>
   );
 }
