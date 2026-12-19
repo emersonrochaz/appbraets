@@ -237,6 +237,13 @@ Aplicação social e operacional para organizar um clã no jogo **Sunday City**.
 - Chat: cartão do presente (`kind = GIFT`) com detalhes, enviado por quem mandou ou recebeu, sem nova cobrança. Quem recebe é avisado uma vez (notificação GIFT).
 - **Aviso geral** (migration 0021): cada presente gera "Fulano enviou 💜 Coração Bræts para Ciclano" no sino de todo mundo, menos a Lista de Espera, quem enviou, quem recebeu e quem tem bloqueio com um dos dois. Presentes seguidos da mesma pessoa viram um aviso só enquanto não for lido. Some se o presente for escondido. Dá para desligar em Configurações ("Presentes que outras pessoas mandam").
 
+**RN10c — Bræts Hub 2.0 (Início)** *(PDF `Braets_Hub_2_0_Claude.pdf`; migration 0023)*
+- Ordem: cabeçalho e carteira (pontos, gemas editáveis, posição no ranking do BOX) → check-in (disponibilidade, contagem, sequência de dias, histórico) → ciclo do BOX (20 marcações, número, %, barra, virada) → atalhos (BlackJack, BOX · Mapa, Presentes, Ranking, Agenda, Amigos, Carteira, Eventos) → próximos eventos (internos com confirmação e regra das 200 gemas; oficiais importados do Sunday City) → minha equipe → missões → últimas do feed (fila horizontal) → destaques → família em números.
+- Seções secundárias carregam separadas (esqueleto), podem ser recolhidas (guardado no aparelho) e mostram "Tentar de novo" em caso de falha — nunca zero no lugar de erro.
+- Missões do dia (check-in, achar um box no ciclo, família completar o ciclo, interagir na Social) são conferidas pelo banco. **Não dão pontos** até a liderança aprovar.
+- Ranking = quem mais achou BOX no mês (São Paulo), só reconhecimento. Destaques: presentes não escondidos, quem entrou na família, ciclos completos.
+- Economia de pontos e presentes **inalterada**.
+
 **RN16 — Chat (Bræts Chat 2.0)** *(PDF `Braets_Chat_2.0.pdf`; migrations 0009–0011)*
 - Todos os usuários da Aba Social, inclusive `WAITLIST`, podem usar o chat.
 - Formatos: **grupo da Família Bræts** (todos entram sozinhos, ninguém sai; a staff administra), **conversas privadas** e **grupos** criados por qualquer integrante (categorias Geral, Eventos e Equipes; Administração e Moderação só pela staff). Até 256 pessoas por grupo, 20 grupos criados por pessoa.

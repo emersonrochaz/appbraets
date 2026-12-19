@@ -139,7 +139,7 @@ export function Avatar({
   name: string;
   url?: string | null;
   role?: Role;
-  size?: 32 | 40 | 44 | 88;
+  size?: number;
 }) {
   const ring = role ? ROLE_COLOR[role] : "#43306E";
   return (

@@ -15,7 +15,7 @@ export function ChatFab() {
     <Link
       href="/social/chat"
       aria-label={unread ? `Chat: ${unread} ${unread === 1 ? "mensagem não lida" : "mensagens não lidas"}` : "Chat"}
-      className={`fixed right-[max(1rem,calc(50vw-224px))] z-30 flex size-14 items-center justify-center rounded-full bg-mar text-mar-tinta! shadow-[0_6px_20px_rgba(44,211,196,.4)] no-underline ${
+      className={`fixed right-[max(1rem,calc(50vw-224px))] z-30 flex size-14 items-center justify-center rounded-full bg-roxo text-white! ring-2 ring-lilas/40 shadow-[0_6px_20px_rgba(124,58,237,.5)] no-underline ${
         stacked
           ? "bottom-[calc(env(safe-area-inset-bottom)+10rem)] sm:bottom-[calc(env(safe-area-inset-bottom)+11rem)]"
           : "bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] sm:bottom-[calc(env(safe-area-inset-bottom)+6.5rem)]"

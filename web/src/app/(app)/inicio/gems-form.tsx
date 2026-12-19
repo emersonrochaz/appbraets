@@ -6,7 +6,7 @@ import { Button, inputClass, LockIcon } from "@/components/ui";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 
 /** Minhas gemas (RN01): abaixo de 200 não dá para confirmar presença. */
-export function GemsForm({ initial }: { initial: number }) {
+export function GemsForm({ initial, compact }: { initial: number; compact?: boolean }) {
   const [value, setValue] = useState(String(initial));
   const [saved, setSaved] = useState(initial);
   const [loading, setLoading] = useState(false);
@@ -27,8 +27,8 @@ export function GemsForm({ initial }: { initial: number }) {
 
   return (
     <div className="flex flex-col gap-2">
-      <label htmlFor="gems" className="font-bold">
-        Minhas gemas
+      <label htmlFor="gems" className={compact ? "text-sm font-bold text-texto-2" : "font-bold"}>
+        {compact ? "Atualizar minhas gemas" : "Minhas gemas"}
       </label>
       <div className="flex gap-2">
         <input

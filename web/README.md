@@ -47,6 +47,7 @@ As permissões ficam no banco (RLS e funções `security definer`), não só nas
    20. `0020_presentes_2.sql` (Bræts Gifts 2.2: 80 presentes, preço por raridade, Casamento bloqueado, envio com idempotência, extrato de pontos, check-in a cada 60 min, cartão no chat, denúncia de presente).
    21. `0021_presentes_aviso_geral.sql` (aviso "Fulano enviou X para Ciclano" para todo mundo, menos a Lista de Espera). Rodar depois da 0020.
    22. `0022_chat_mensagens_nao_lidas.sql` (total de mensagens não lidas para o atalho do chat).
+   23. `0023_hub_2.sql` (Bræts Hub 2.0: resumo da Início, missões, ranking do BOX e destaques; só leitura).
    12. `0012_figurinhas_oficiais.sql` (álbum "Oficiais Bræts" com 126 figurinhas em 6 pacotes, rótulo para busca e o painel da figurinha). As imagens ficam em `public/figurinhas/oficiais/` e vão junto com o app.
 3. Em **Authentication → URL Configuration**:
    - *Site URL*: o endereço do app (ex.: `https://braets.vercel.app`).

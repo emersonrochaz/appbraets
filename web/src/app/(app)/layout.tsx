@@ -44,7 +44,7 @@ async function Shell({ children }: { children: ReactNode }) {
         <NoticeFromUrl />
       </Suspense>
       {/* Áreas seguras do iPhone: ilha dinâmica/notch em cima, barra de gestos embaixo. */}
-      <main className="mx-auto flex w-full max-w-[480px] flex-col gap-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(env(safe-area-inset-bottom)+7rem)] pt-[calc(env(safe-area-inset-top)+1.5rem)]">
+      <main className="mx-auto flex w-full max-w-[480px] flex-col gap-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[calc(env(safe-area-inset-bottom)+10rem)] pt-[calc(env(safe-area-inset-top)+1.5rem)]">
         <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
       </main>
       {/* Aliado já tem o Chat na barra inferior; para os membros o atalho flutuante substitui "Social → Chat". */}
