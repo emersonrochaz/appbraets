@@ -16,16 +16,21 @@ import { MediaViewer, metaOf } from "./media";
 import {
   dayKey,
   dayLabel,
+  hourMinute,
   mergeMessages,
   receiptOf,
   sameRun,
   type ChatMessage,
   type ChatUser,
   type ConversationHeader,
+  type GroupMember,
+  type LinkPreview,
+  type PollMeta,
 } from "@/lib/chat";
 import { AVAILABILITY_LABEL } from "@/lib/types";
 import { Bubble } from "./bubble";
 import { Composer, type ComposerMode } from "./composer";
+import { PollSheet } from "./polls";
 import { ConvAvatar, ConversationInfo, ConversationMenu, DeleteSheet, FavoritesSheet, ForwardSheet, InfoSheet, MessageMenu, ReportSheet, SaveStickerSheet } from "./sheets";
 
 const PAGE = 50;
@@ -156,6 +161,34 @@ export function Conversation({ header: initialHeader, initial, hasMore: initialH
     return c || new Date(Date.now() - 60_000).toISOString();
   };
 
+  // Integrantes (menções no compositor e "Dados do grupo").
+  const [members, setMembers] = useState<GroupMember[] | null>(null);
+  const loadMembers = useCallback(async () => {
+    if (initialHeader.kind === "DIRECT") return;
+    const { data } = await supabaseBrowser().rpc("conversation_members_list", { p_conv: id });
+    if (data) setMembers(data as GroupMember[]);
+  }, [id, initialHeader.kind]);
+  useEffect(() => {
+    if (initialHeader.kind === "DIRECT") return;
+    let alive = true;
+    void supabaseBrowser()
+      .rpc("conversation_members_list", { p_conv: id })
+      .then(({ data }) => alive && data && setMembers(data as GroupMember[]));
+    return () => {
+      alive = false;
+    };
+  }, [id, initialHeader.kind]);
+
+  const refreshHeader = useCallback(async () => {
+    const { data, error } = await supabaseBrowser().rpc("conversation_header", { p_conv: id });
+    if (data) setHeader(data as ConversationHeader);
+    else if (!error) {
+      // Saiu ou foi removido do grupo: volta para a central.
+      toast("Você não participa mais desta conversa.", "erro");
+      router.replace("/social/chat");
+    }
+  }, [id, router, toast]);
+
   const syncing = useRef(false);
   const again = useRef(false);
   const sync = useCallback(async () => {
@@ -176,6 +209,11 @@ export function Conversation({ header: initialHeader, initial, hasMore: initialH
       // Lendo mensagens antigas (fora do fim): só atualiza as que estão na tela e conta as novas.
       const apply = detachedRef.current ? incoming.filter((m) => known.has(m.id)) : incoming;
       setMessages((cur) => mergeMessages(cur, apply));
+      // Avisos do grupo (entrou, saiu, novo nome, admin...): atualiza cabeçalho e integrantes.
+      if (fresh.some((m) => m.kind === "SYSTEM")) {
+        void refreshHeader();
+        void loadMembers();
+      }
       const fromOthers = fresh.filter((m) => m.sender.id !== me.id);
       if (fromOthers.length) {
         if (atBottomRef.current && !detachedRef.current) markRead();
@@ -188,12 +226,7 @@ export function Conversation({ header: initialHeader, initial, hasMore: initialH
         void sync();
       }
     }
-  }, [id, me.id, markRead]);
-
-  const refreshHeader = useCallback(async () => {
-    const { data } = await supabaseBrowser().rpc("conversation_header", { p_conv: id });
-    if (data) setHeader(data as ConversationHeader);
-  }, [id]);
+  }, [id, me.id, markRead, refreshHeader, loadMembers]);
 
   useEffect(() => {
     const supabase = supabaseBrowser();
@@ -482,11 +515,27 @@ export function Conversation({ header: initialHeader, initial, hasMore: initialH
   const deliver = useCallback(
     async (local: ChatMessage) => {
       const supabase = supabaseBrowser();
-      if (local.kind === "TEXT" || local.kind === "STICKER") {
+      if (local.kind === "TEXT" || local.kind === "STICKER" || local.kind === "POLL") {
+        const poll = local.metadata as PollMeta | null;
         const { data, error } =
           local.kind === "TEXT"
-            ? await supabase.rpc("send_message", { p_conv: id, p_client_id: local.client_id, p_content: local.content, p_reply_to: local.reply?.id ?? null })
-            : await supabase.rpc("send_sticker", {
+            ? await supabase.rpc("send_text", {
+                p_conv: id,
+                p_client_id: local.client_id,
+                p_content: local.content,
+                p_reply_to: local.reply?.id ?? null,
+                p_link: (local.metadata as { link?: LinkPreview } | null)?.link ?? null,
+              })
+            : local.kind === "POLL"
+              ? await supabase.rpc("send_poll", {
+                  p_conv: id,
+                  p_client_id: local.client_id,
+                  p_question: poll?.question,
+                  p_options: poll?.options,
+                  p_multiple: poll?.multiple ?? false,
+                  p_reply_to: local.reply?.id ?? null,
+                })
+              : await supabase.rpc("send_sticker", {
                 p_conv: id,
                 p_client_id: local.client_id,
                 p_sticker: (local.metadata as { sticker_id?: string }).sticker_id,
@@ -559,7 +608,41 @@ export function Conversation({ header: initialHeader, initial, hasMore: initialH
     void deliver(local);
   };
 
-  const send = (text: string) => enqueue("TEXT", text, null);
+  const send = (text: string, link: LinkPreview | null) => enqueue("TEXT", text, link ? { link } : null);
+
+  const [pollOpen, setPollOpen] = useState(false);
+  const sendPoll = (p: PollMeta) => enqueue("POLL", null, { question: p.question, options: p.options, multiple: p.multiple });
+
+  const votePoll = useCallback(
+    async (m: ChatMessage, options: number[]) => {
+      // Mostra o voto na hora; o servidor devolve a contagem certa.
+      setMessages((cur) =>
+        cur.map((x) => {
+          if (x.id !== m.id || !x.poll) return x;
+          const counts = x.poll.counts.map((c, i) => c - (x.poll!.mine.includes(i) ? 1 : 0) + (options.includes(i) ? 1 : 0));
+          return { ...x, poll: { ...x.poll, counts, mine: options } };
+        }),
+      );
+      const { data, error } = await supabaseBrowser().rpc("vote_poll", { p_id: m.id, p_options: options });
+      if (error) {
+        toast(errorMessage(error), "erro");
+        void sync();
+        return;
+      }
+      setMessages((cur) => mergeMessages(cur, [data as ChatMessage]));
+    },
+    [toast, sync],
+  );
+
+  const closePoll = useCallback(
+    async (m: ChatMessage) => {
+      const { data, error } = await supabaseBrowser().rpc("close_poll", { p_id: m.id });
+      if (error) return toast(errorMessage(error), "erro");
+      setMessages((cur) => mergeMessages(cur, [data as ChatMessage]));
+      toast("Enquete encerrada");
+    },
+    [toast],
+  );
 
   const sendJob = (job: Job, caption: string | null) =>
     enqueue(job.kind, caption, { ...job.meta, files: [], local_urls: job.localUrls }, job);
@@ -876,6 +959,9 @@ export function Conversation({ header: initialHeader, initial, hasMore: initialH
                   progress={progress[m.id]}
                   onOpenMedia={openMedia}
                   onCancelUpload={cancelUpload}
+                  isAdmin={header.is_admin}
+                  onPollVote={votePoll}
+                  onPollClose={closePoll}
                 />
               </Fragment>
             ))}
@@ -917,6 +1003,8 @@ export function Conversation({ header: initialHeader, initial, hasMore: initialH
                 onSticker={sendSticker}
                 onGif={sendGif}
                 voiceMaxSeconds={limits.voice_max_seconds}
+                onPoll={() => setPollOpen(true)}
+                members={members ?? []}
               />
             ) : (
               <div className="h-11" />
@@ -925,7 +1013,9 @@ export function Conversation({ header: initialHeader, initial, hasMore: initialH
             <p className="rounded-2xl bg-uva p-3 text-center text-sm text-texto-2">
               {header.partner
                 ? `${header.partner.nickname} só recebe mensagens de amigos. Peça amizade pelo perfil.`
-                : "Só os administradores podem escrever aqui agora."}
+                : header.me.silenced_until
+                  ? `🔇 A administração silenciou você neste grupo até ${dayLabel(header.me.silenced_until).toLowerCase()} às ${hourMinute(header.me.silenced_until)}. Você ainda lê e reage.`
+                  : "Só os administradores podem escrever aqui agora."}
             </p>
           )}
         </div>
@@ -985,7 +1075,20 @@ export function Conversation({ header: initialHeader, initial, hasMore: initialH
       {viewIndex >= 0 ? (
         <MediaViewer list={viewList} index={viewIndex} onIndex={(i) => setViewer(viewList[i]?.id ?? null)} onClose={() => setViewer(null)} />
       ) : null}
-      <ConversationInfo open={panel === "info"} header={header} onClose={() => setPanel(null)} onJump={(x) => void jumpTo(x)} />
+      <ConversationInfo
+        open={panel === "info"}
+        header={header}
+        meId={me.id}
+        members={members}
+        onClose={() => setPanel(null)}
+        onJump={(x) => void jumpTo(x)}
+        onChanged={() => {
+          void refreshHeader();
+          void loadMembers();
+          void sync();
+        }}
+      />
+      <PollSheet open={pollOpen} onClose={() => setPollOpen(false)} onCreate={sendPoll} />
       <FavoritesSheet open={panel === "favorites"} conversationId={id} onClose={() => setPanel(null)} onJump={(x) => void jumpTo(x)} />
     </div>
   );

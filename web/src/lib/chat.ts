@@ -31,11 +31,38 @@ export type ChatMessage = {
   } | null;
   reactions: Reaction[];
   favorite: boolean;
+  /** Votos da enquete (só em POLL). */
+  poll?: PollState | null;
   /** Só no aparelho: ainda enviando ou falhou. */
   local?: "pending" | "failed";
 };
 
 export type ConversationKind = "FAMILY" | "DIRECT" | "GROUP";
+
+export type GroupCategory = "GERAL" | "ADMINISTRACAO" | "MODERACAO" | "EVENTOS" | "EQUIPES";
+
+export const GROUP_CATEGORY_LABEL: Record<GroupCategory, string> = {
+  GERAL: "Geral",
+  ADMINISTRACAO: "Administração",
+  MODERACAO: "Moderação",
+  EVENTOS: "Eventos",
+  EQUIPES: "Equipes",
+};
+
+/** Categorias que só a staff cria (o banco confere de novo). */
+export const STAFF_CATEGORIES: GroupCategory[] = ["ADMINISTRACAO", "MODERACAO"];
+
+export type PollMeta = { question: string; options: string[]; multiple: boolean; closed_at?: string | null };
+export type PollState = { counts: number[]; names: string[][]; mine: number[]; voters: number };
+
+export type LinkPreview = { url: string; title: string; description?: string; site?: string };
+
+/** Integrante para menções e gestão do grupo. */
+export type GroupMember = ChatUser & {
+  conv_role: "MEMBER" | "ADMIN";
+  availability: ShownAvailability | null;
+  silenced_until: string | null;
+};
 
 export type ConversationHeader = {
   id: string;
@@ -43,8 +70,11 @@ export type ConversationHeader = {
   title: string | null;
   description: string | null;
   avatar_url: string | null;
+  category?: GroupCategory | null;
   only_admins: boolean;
   is_admin: boolean;
+  /** Criou o grupo ou é staff: mexe em outros administradores. */
+  is_owner?: boolean;
   can_post: boolean;
   members_count: number;
   online_count: number;
@@ -57,6 +87,8 @@ export type ConversationHeader = {
     archived: boolean;
     favorite: boolean;
     read_receipts: boolean;
+    role?: "MEMBER" | "ADMIN";
+    silenced_until?: string | null;
   };
   pinned: { id: string; preview: string; sender_nickname: string }[];
   reads: { user_id: string; delivered_at: string; read_at: string | null }[];

@@ -13,7 +13,7 @@ App da Família Braets (Sunday City), feito a partir de `../ESPECIFICACAO.md` e 
 | `/entrar`, `/cadastro`, `/esqueci-senha` | Conta | todos |
 | `/inicio` | 1 · Início (gemas, ciclo do BOX, próximas atividades) | membros |
 | `/mural` | 2 · Mural de eventos | membros (criar: staff) |
-| `/social` (Feed), `/social/membros`, `/social/publicar`, `/social/post/[id]`, `/social/amigos/[usuário]`, `/social/stories/[usuário]`, `/social/stories/novo`, `/social/destaques/[id]`, `/social/destaques/novo`, `/social/notificacoes`, `/social/chat`, `/social/aniversarios`, `/social/eu` | 3 · Social | todos, inclusive Lista de Espera |
+| `/social` (Feed), `/social/membros`, `/social/publicar`, `/social/post/[id]`, `/social/amigos/[usuário]`, `/social/stories/[usuário]`, `/social/stories/novo`, `/social/destaques/[id]`, `/social/destaques/novo`, `/social/notificacoes`, `/social/chat` (+ `c/[id]`, `novo-grupo`, `convite-grupo/[código]`, `figurinhas`, `figurinhas/nova`, `figurinhas/importar`), `/social/aniversarios`, `/social/eu` | 3 · Social | todos, inclusive Lista de Espera |
 | `/box` | 4 · BOX (mapa ao vivo) | membros |
 | `/admin`, `/admin/equipes` | 5 · Admin | Líder, Admin, Moderador |
 | `/moderacao` | 6 · Moderação Servidor | só quem o Líder liberou |
@@ -34,6 +34,9 @@ As permissões ficam no banco (RLS e funções `security definer`), não só nas
    6. `0006_perfil_2.sql` (Meu Perfil 2.0: status, bio, visitas, depoimentos com aprovação, presentes com mensagem, denúncias, exclusão de conta).
    7. `0007_feed_amizades.sql` (Feed da Família, publicações, curtidas, comentários, amizades e limpeza das fotos antigas).
    8. `0008_stories_privacidade.sql` (stories de 24 h, destaques, notificações, privacidade completa e bloqueio).
+   9. `0009_chat_2.sql` (Chat 2.0: conversas, central, recibos, reações, edição, exclusão, fixar, favoritar, denúncia de mensagem). Migra as mensagens antigas sem perder nada.
+   10. `0010_chat_midia_stickers.sql` (fotos, vídeos, documentos, voz, GIFs, Bræts Stickers+, buckets privados `chat` e `stickers`, limites configuráveis).
+   11. `0011_chat_grupos_enquetes.sql` (grupos com convite, administradores, silenciar e remover, registro de moderação, enquetes, menções e prévia de links).
 3. Em **Authentication → URL Configuration**:
    - *Site URL*: o endereço do app (ex.: `https://braets.vercel.app`).
    - *Redirect URLs*: `https://SEU-ENDERECO/auth/callback` e `http://localhost:3000/auth/callback`.

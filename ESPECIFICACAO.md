@@ -215,14 +215,14 @@ Aplicação social e operacional para organizar um clã no jogo **Sunday City**.
 - Pontos trocados por presentes virtuais enviados a outros usuários.
 - Presente mais barato do catálogo inicial: **10 pontos**. Ao enviar, debita do remetente e o item aparece na vitrine do destinatário.
 
-**RN16 — Chat** *(escopo novo, definido pelo QA)*
+**RN16 — Chat (Bræts Chat 2.0)** *(PDF `Braets_Chat_2.0.pdf`; migrations 0009–0011)*
 - Todos os usuários da Aba Social, inclusive `WAITLIST`, podem usar o chat.
-- Dois formatos:
-  - **Sala geral** do clã, onde todos conversam.
-  - **Conversa privada** entre duas pessoas.
-- Mensagens chegam em tempo real.
-- **Mensagens não são apagadas:** o histórico fica guardado e ninguém tem opção de apagar.
-- Moderação (bloquear usuário, denunciar mensagem) ainda está em aberto.
+- Formatos: **grupo da Família Bræts** (todos entram sozinhos, ninguém sai; a staff administra), **conversas privadas** e **grupos** criados por qualquer integrante (categorias Geral, Eventos e Equipes; Administração e Moderação só pela staff). Até 256 pessoas por grupo, 20 grupos criados por pessoa.
+- Grupos: quem cria é administrador; administradores editam nome, descrição, foto e "só administradores escrevem", adicionam pessoas (respeitando bloqueio e "quem pode me mandar mensagem"; a staff pode adicionar quem só recebe de amigos), geram/trocam/desativam o link de convite, tornam outros administradores, silenciam integrantes (15 min a 7 dias; staff e administradores não) e removem (quem foi removido não volta pelo link). Só quem criou o grupo ou a staff mexe em outros administradores. Saindo o último administrador, quem está há mais tempo assume. Avisos de sistema registram entradas, saídas e mudanças.
+- Toda ação de moderação fica no **registro de moderação** da conversa (quem, contra quem, o quê, motivo, quando), visível para a administração.
+- Mensagens: texto (com prévia de link sem imagem de terceiros), fotos, vídeos, documentos, voz, GIFs, figurinhas (estáticas, animadas, sonoras) e **enquetes** (2 a 12 opções, uma ou várias respostas, mudar o voto, encerrar). Menções `@usuário` nos grupos notificam a pessoa mesmo com o grupo silenciado.
+- Editar até 15 min; apagar para mim sempre; apagar para todos: autor até 2 dias, administração a qualquer momento (registrado). As mensagens antigas da sala geral e privadas foram migradas sem perda.
+- Denunciar mensagem vai para Admin → Denúncias. Bloqueio vale para tudo do chat.
 
 **RN17 — Aniversariantes do mês**
 - A Aba Social lista os usuários ativos que fazem aniversário no mês atual (pela data de nascimento), em ordem de dia.
@@ -687,7 +687,7 @@ if (resposta.stop_reason === "refusal" || !resposta.parsed_output) {
 
 ### Ainda em aberto
 
-1. **Moderação do chat:** bloquear usuário, denunciar mensagem, silenciar alguém na sala geral? *(QA deixou em aberto)*
+1. ~~**Moderação do chat**~~ — resolvido no Chat 2.0 (bloquear, denunciar mensagem, silenciar, remover e registro de moderação).
 2. **Papel do Moderador:** sem apagar depoimentos nem mensagens, o que o Moderador modera? *(QA deixou em aberto)*
 3. **Valor do box:** com o contador de 1 a 20, ainda é preciso informar o valor/recompensa de cada box, ou só o número e a posição? *(QA deixou em aberto)*
 4. **Perfil desativado pelo Líder:** como o dono pode reativar o próprio perfil, quem foi desativado pelo Líder consegue simplesmente reativar e voltar. Isso é o esperado, ou perfis desativados pelo Líder só podem ser reativados pelo Líder?

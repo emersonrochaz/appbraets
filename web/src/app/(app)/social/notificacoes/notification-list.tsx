@@ -30,6 +30,10 @@ function describe(n: AppNotification): { text: string; href: string } {
       return { text: `mandou mensagem${preview}`, href: n.conversation_id ? `/social/chat/c/${n.conversation_id}` : `/social/chat/${n.actor_username}` };
     case "CHAT_REPLY":
       return { text: `respondeu sua mensagem${preview}`, href: n.conversation_id ? `/social/chat/c/${n.conversation_id}` : "/social/chat" };
+    case "CHAT_MENTION":
+      return { text: `mencionou você no grupo${preview}`, href: n.conversation_id ? `/social/chat/c/${n.conversation_id}` : "/social/chat" };
+    case "GROUP_ADDED":
+      return { text: `adicionou você ao grupo${n.preview ? ` "${n.preview}"` : ""}.`, href: n.conversation_id ? `/social/chat/c/${n.conversation_id}` : "/social/chat" };
   }
 }
 

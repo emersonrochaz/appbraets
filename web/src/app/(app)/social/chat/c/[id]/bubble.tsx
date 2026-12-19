@@ -1,20 +1,48 @@
 "use client";
+import Link from "next/link";
 import { memo, useRef, useState, type ReactNode } from "react";
 import { Avatar } from "@/components/ui";
-import { hourMinute, URL_RE, type ChatMessage, type Receipt } from "@/lib/chat";
+import { hourMinute, URL_RE, type ChatMessage, type LinkPreview, type Receipt } from "@/lib/chat";
 import { ROLE_COLOR, ROLE_LABEL } from "@/lib/types";
 import { MediaBody, StickerBody } from "./media";
+import { PollBody } from "./polls";
 
 const LONG_PRESS = 450;
 const SWIPE = 64;
 
-/** Texto com links clicáveis (só http/https, abertos fora do app). */
+const MENTION_RE = /(^|[^A-Za-z0-9_.@])@([A-Za-z0-9_.]{3,50})/g;
+
+/** Menções @usuário viram link para o perfil (o ponto final da frase fica fora). */
+function withMentions(text: string, keyBase: number): ReactNode[] {
+  const out: ReactNode[] = [];
+  let last = 0;
+  for (const m of text.matchAll(MENTION_RE)) {
+    const name = m[2].replace(/\.+$/, "");
+    const at = (m.index ?? 0) + m[1].length;
+    if (at > last) out.push(text.slice(last, at));
+    out.push(
+      <Link
+        key={`${keyBase}-${at}`}
+        href={`/social/perfil/${name}`}
+        onClick={(e) => e.stopPropagation()}
+        className="font-bold text-lilas no-underline [.bg-roxo_&]:text-white [.bg-roxo_&]:underline"
+      >
+        @{name}
+      </Link>,
+    );
+    last = at + 1 + name.length;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
+
+/** Texto com links clicáveis (só http/https, abertos fora do app) e menções. */
 export function RichText({ text }: { text: string }) {
   const parts: ReactNode[] = [];
   let last = 0;
   for (const m of text.matchAll(URL_RE)) {
     const at = m.index ?? 0;
-    if (at > last) parts.push(text.slice(last, at));
+    if (at > last) parts.push(...withMentions(text.slice(last, at), last));
     parts.push(
       <a key={at} href={m[0]} target="_blank" rel="noopener noreferrer nofollow ugc" className="break-all underline" onClick={(e) => e.stopPropagation()}>
         {m[0]}
@@ -22,8 +50,27 @@ export function RichText({ text }: { text: string }) {
     );
     last = at + m[0].length;
   }
-  if (last < text.length) parts.push(text.slice(last));
+  if (last < text.length) parts.push(...withMentions(text.slice(last), last));
   return <>{parts}</>;
+}
+
+/** Prévia de link (título, descrição e site; sem imagem de terceiros). */
+export function LinkCard({ link, mine }: { link: LinkPreview; mine: boolean }) {
+  return (
+    <a
+      href={link.url}
+      target="_blank"
+      rel="noopener noreferrer nofollow ugc"
+      onClick={(e) => e.stopPropagation()}
+      className={`mb-1 flex flex-col gap-0.5 rounded-lg border-l-4 px-2.5 py-1.5 text-left no-underline ${
+        mine ? "border-white/70 bg-black/20 text-white" : "border-mar bg-noite/40 text-texto"
+      }`}
+    >
+      {link.site ? <span className={`text-xs ${mine ? "text-white/75" : "text-texto-3"}`}>{link.site}</span> : null}
+      <strong className="line-clamp-2 text-sm">{link.title}</strong>
+      {link.description ? <span className={`line-clamp-2 text-xs ${mine ? "text-white/80" : "text-texto-2"}`}>{link.description}</span> : null}
+    </a>
+  );
 }
 
 export function ReceiptIcon({ state, className }: { state: Receipt; className?: string }) {
@@ -75,13 +122,17 @@ type Props = {
   progress?: number;
   onOpenMedia: (m: ChatMessage) => void;
   onCancelUpload: (m: ChatMessage) => void;
+  /** Pode encerrar enquetes dos outros (administração). */
+  isAdmin?: boolean;
+  onPollVote?: (m: ChatMessage, options: number[]) => void;
+  onPollClose?: (m: ChatMessage) => void;
 };
 
 /**
  * Balão: segurar (ou botão direito) abre o menu; arrastar para a direita responde;
  * tocar na citação vai até a original.
  */
-export const Bubble = memo(function Bubble({ m, mine, group, firstOfRun, lastOfRun, receipt, highlighted, onMenu, onReply, onJump, onReact, onRetry, progress, onOpenMedia, onCancelUpload }: Props) {
+export const Bubble = memo(function Bubble({ m, mine, group, firstOfRun, lastOfRun, receipt, highlighted, onMenu, onReply, onJump, onReact, onRetry, progress, onOpenMedia, onCancelUpload, isAdmin, onPollVote, onPollClose }: Props) {
   const [dx, setDx] = useState(0);
   const start = useRef<{ x: number; y: number; t: number; swiping: boolean; cancelled: boolean } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -124,6 +175,15 @@ export const Bubble = memo(function Bubble({ m, mine, group, firstOfRun, lastOfR
     }
     setDx(0);
   };
+
+  // Avisos do grupo ("Ana criou o grupo", "Bia saiu"): no meio, sem balão.
+  if (m.kind === "SYSTEM") {
+    return (
+      <div id={`msg-${m.id}`} className="my-2 flex justify-center">
+        <span className="max-w-[85%] rounded-xl bg-uva px-3 py-1.5 text-center text-xs text-texto-2">{m.content}</span>
+      </div>
+    );
+  }
 
   const showName = group && !mine && firstOfRun;
   const sticker = m.kind === "STICKER" && !m.deleted;
@@ -197,9 +257,14 @@ export const Bubble = memo(function Bubble({ m, mine, group, firstOfRun, lastOfR
           {m.deleted ? (
             <p className="italic opacity-75">🚫 Mensagem apagada</p>
           ) : m.kind === "TEXT" ? (
-            <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
-              <RichText text={m.content ?? ""} />
-            </p>
+            <>
+              {(m.metadata as { link?: LinkPreview } | null)?.link ? <LinkCard link={(m.metadata as { link: LinkPreview }).link} mine={mine} /> : null}
+              <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
+                <RichText text={m.content ?? ""} />
+              </p>
+            </>
+          ) : m.kind === "POLL" && onPollVote && onPollClose ? (
+            <PollBody m={m} mine={mine} canClose={mine || !!isAdmin} onVote={onPollVote} onClose={onPollClose} />
           ) : sticker ? (
             <StickerBody m={m} />
           ) : media ? (

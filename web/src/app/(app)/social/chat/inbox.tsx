@@ -310,6 +310,14 @@ function NewChatSheet({ open, meId, onClose }: { open: boolean; meId: string; on
   }, [open, q, meId]);
   return (
     <Sheet open={open} onClose={onClose} title="Nova conversa">
+      <Link
+        href="/social/chat/novo-grupo"
+        onClick={onClose}
+        className="flex min-h-14 items-center gap-3 rounded-2xl bg-uva-clara px-3 font-bold text-texto no-underline"
+      >
+        <span aria-hidden className="flex size-10 items-center justify-center rounded-full bg-roxo text-xl text-white">👥</span>
+        Novo grupo
+      </Link>
       <input
         type="search"
         value={q}

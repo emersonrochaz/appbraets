@@ -59,7 +59,9 @@ export type NotificationType =
   | "GIFT"
   | "TESTIMONIAL"
   | "MESSAGE"
-  | "CHAT_REPLY";
+  | "CHAT_REPLY"
+  | "CHAT_MENTION"
+  | "GROUP_ADDED";
 
 export const NOTIFICATION_LABEL: Record<NotificationType, string> = {
   FRIEND_REQUEST: "Pedidos de amizade",
@@ -71,6 +73,8 @@ export const NOTIFICATION_LABEL: Record<NotificationType, string> = {
   TESTIMONIAL: "Depoimentos",
   MESSAGE: "Mensagens",
   CHAT_REPLY: "Respostas no chat",
+  CHAT_MENTION: "Menções no chat (@você)",
+  GROUP_ADDED: "Quando me adicionam a um grupo",
 };
 
 export type AppNotification = {

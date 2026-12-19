@@ -1,11 +1,13 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { rememberEmoji } from "@/components/emoji-picker";
-import { draftKey, type ChatMessage } from "@/lib/chat";
+import { Avatar } from "@/components/ui";
+import { draftKey, URL_RE, type ChatMessage, type GroupMember, type LinkPreview } from "@/lib/chat";
 import { ACCEPT } from "@/lib/chat-media";
 import type { Sticker } from "@/lib/stickers";
 import { previewKind } from "./bubble";
 import { ExpressionPanel, type RecentGif } from "./expressions";
+import { fetchLinkPreview } from "../../link-preview";
 import { SendIcon, VoiceRecorder, type VoiceResult } from "./voice";
 
 const MAX = 4000;
@@ -31,12 +33,14 @@ export function Composer({
   onSticker,
   onGif,
   voiceMaxSeconds,
+  onPoll,
+  members = [],
 }: {
   conversationId: string;
   meId: string;
   mode: ComposerMode;
   onCancelMode: () => void;
-  onSend: (text: string) => void;
+  onSend: (text: string, link: LinkPreview | null) => void;
   onEdit: (m: ChatMessage, text: string) => Promise<boolean>;
   onTyping: () => void;
   onFocus?: () => void;
@@ -46,6 +50,10 @@ export function Composer({
   onSticker: (s: Sticker) => void;
   onGif: (g: RecentGif) => void;
   voiceMaxSeconds: number;
+  /** Abre a criação de enquete. */
+  onPoll?: () => void;
+  /** Integrantes do grupo para sugerir ao digitar @ (vazio na conversa privada). */
+  members?: GroupMember[];
 }) {
   const [text, setText] = useState(() => {
     if (typeof window === "undefined") return "";
@@ -66,6 +74,48 @@ export function Composer({
   const pickAudio = useRef<HTMLInputElement>(null);
   const area = useRef<HTMLTextAreaElement>(null);
   const [draftBeforeEdit, setDraftBeforeEdit] = useState<string | null>(null);
+  const [caret, setCaret] = useState(0);
+  const [link, setLink] = useState<LinkPreview | null>(null);
+  const [dismissed, setDismissed] = useState<string | null>(null);
+
+  // Prévia do primeiro link do texto (busca no servidor do app, depois de parar de digitar).
+  const firstUrl = mode?.kind === "edit" ? null : (text.match(URL_RE)?.[0] ?? null);
+  useEffect(() => {
+    if (!firstUrl || firstUrl === dismissed) return;
+    let alive = true;
+    const t = setTimeout(() => {
+      void fetchLinkPreview(firstUrl)
+        .then((p) => alive && setLink(p))
+        .catch(() => alive && setLink(null));
+    }, 700);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
+  }, [firstUrl, dismissed]);
+  const shownLink = link && firstUrl && link.url === firstUrl && dismissed !== firstUrl ? link : null;
+
+  // Menção: "@ana" logo antes do cursor mostra os integrantes que combinam.
+  const mention = members.length ? /(?:^|[^A-Za-z0-9_.@])@([A-Za-z0-9_.]{0,50})$/.exec(text.slice(0, caret)) : null;
+  const mentionQuery = mention ? mention[1].toLowerCase() : null;
+  const suggestions =
+    mentionQuery === null
+      ? []
+      : members
+          .filter((u) => u.id !== meId && (u.username.toLowerCase().includes(mentionQuery) || u.nickname.toLowerCase().includes(mentionQuery)))
+          .slice(0, 6);
+  const pickMention = (u: GroupMember) => {
+    const before = text.slice(0, caret).replace(/@([A-Za-z0-9_.]{0,50})$/, `@${u.username} `);
+    const next = (before + text.slice(caret)).slice(0, MAX);
+    setText(next);
+    setCaret(before.length);
+    requestAnimationFrame(() => {
+      const el = area.current;
+      if (!el) return;
+      el.focus();
+      el.selectionStart = el.selectionEnd = before.length;
+    });
+  };
 
   // Editar: o texto da mensagem vai para a caixa (o rascunho volta depois).
   const editingId = mode?.kind === "edit" ? mode.m.id : null;
@@ -119,12 +169,14 @@ export function Composer({
       return;
     }
     setText("");
+    setLink(null);
+    setDismissed(null);
     try {
       localStorage.removeItem(draftKey(conversationId));
     } catch {
       // sem armazenamento local
     }
-    onSend(value);
+    onSend(value, shownLink && value.includes(shownLink.url) ? shownLink : null);
     area.current?.focus();
   };
 
@@ -138,6 +190,11 @@ export function Composer({
     requestAnimationFrame(() => {
       el.selectionStart = el.selectionEnd = startPos + s.length;
     });
+  };
+
+  const openPicker = (key: "media" | "camera" | "video" | "doc" | "audio" | "poll") => {
+    if (key === "poll") return onPoll?.();
+    ({ media: pickMedia, camera: pickCamera, video: pickVideo, doc: pickDoc, audio: pickAudio })[key].current?.click();
   };
 
   const canSend = text.trim().length > 0 && !busy;
@@ -185,23 +242,24 @@ export function Composer({
       ) : null}
 
       {attach ? (
-        <div role="menu" aria-label="Anexar" className="grid grid-cols-5 gap-1 rounded-2xl bg-uva p-2">
+        <div role="menu" aria-label="Anexar" className="grid grid-cols-3 gap-1 rounded-2xl bg-uva p-2">
           {(
             [
-              ["🖼️", "Galeria", pickMedia],
-              ["📷", "Câmera", pickCamera],
-              ["🎥", "Vídeo", pickVideo],
-              ["📄", "Documento", pickDoc],
-              ["🎵", "Áudio", pickAudio],
+              ["🖼️", "Galeria", "media"],
+              ["📷", "Câmera", "camera"],
+              ["🎥", "Vídeo", "video"],
+              ["📄", "Documento", "doc"],
+              ["🎵", "Áudio", "audio"],
+              ...(onPoll ? ([["📊", "Enquete", "poll"]] as const) : []),
             ] as const
-          ).map(([icon, label, ref]) => (
+          ).map(([icon, label, key]) => (
             <button
               key={label}
               type="button"
               role="menuitem"
               onClick={() => {
                 setAttach(false);
-                ref.current?.click();
+                openPicker(key);
               }}
               className="flex flex-col items-center gap-1 rounded-xl py-2 text-xs text-texto-2 hover:bg-uva-clara"
             >
@@ -216,6 +274,42 @@ export function Composer({
       <input ref={pickVideo} type="file" accept="video/*" capture="environment" hidden onChange={(e) => pick(e, "media")} />
       <input ref={pickDoc} type="file" accept={ACCEPT.doc} multiple hidden onChange={(e) => pick(e, "doc")} />
       <input ref={pickAudio} type="file" accept={ACCEPT.audio} hidden onChange={(e) => pick(e, "audio")} />
+
+      {suggestions.length ? (
+        <ul role="listbox" aria-label="Mencionar" className="flex max-h-56 flex-col overflow-y-auto rounded-2xl bg-uva p-1">
+          {suggestions.map((u) => (
+            <li key={u.id}>
+              <button
+                type="button"
+                role="option"
+                aria-selected={false}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => pickMention(u)}
+                className="flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left hover:bg-uva-clara"
+              >
+                <Avatar name={u.nickname} url={u.avatar_url} role={u.role} size={32} />
+                <span className="flex min-w-0 flex-col">
+                  <strong className="truncate text-sm">{u.nickname}</strong>
+                  <span className="truncate text-xs text-texto-3">@{u.username}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      {shownLink ? (
+        <div className="flex items-center gap-2 rounded-xl border-l-4 border-mar bg-uva px-3 py-2">
+          <span className="flex min-w-0 flex-1 flex-col text-sm">
+            {shownLink.site ? <span className="text-xs text-texto-3">{shownLink.site}</span> : null}
+            <strong className="truncate">{shownLink.title}</strong>
+            {shownLink.description ? <span className="line-clamp-1 text-xs text-texto-2">{shownLink.description}</span> : null}
+          </span>
+          <button type="button" onClick={() => setDismissed(firstUrl)} aria-label="Tirar a prévia do link" className="flex size-9 shrink-0 items-center justify-center rounded-full text-lg text-texto-2">
+            ✕
+          </button>
+        </div>
+      ) : null}
 
       <form
         className="flex items-end gap-1.5"
@@ -255,10 +349,17 @@ export function Composer({
               }}
               onChange={(e) => {
                 setText(e.target.value);
+                setCaret(e.target.selectionStart ?? e.target.value.length);
                 if (e.target.value) onTyping();
               }}
+              onSelect={(e) => setCaret(e.currentTarget.selectionStart ?? 0)}
               onKeyDown={(e) => {
                 const desktop = window.matchMedia("(pointer: fine)").matches;
+                if (e.key === "Enter" && suggestions.length && !e.shiftKey) {
+                  e.preventDefault();
+                  pickMention(suggestions[0]);
+                  return;
+                }
                 if (e.key === "Enter" && !e.shiftKey && desktop && !e.nativeEvent.isComposing) {
                   e.preventDefault();
                   void submit();

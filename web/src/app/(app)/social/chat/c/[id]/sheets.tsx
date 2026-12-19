@@ -7,9 +7,10 @@ import { Avatar, Button, Field, RoleBadge, Spinner, textareaClass } from "@/comp
 import { dateTime } from "@/lib/format";
 import { useSignedUrl } from "@/lib/chat-media";
 import { supabaseBrowser } from "@/lib/supabase/browser";
-import type { ChatListItem, ChatMessage, ConversationHeader } from "@/lib/chat";
-import { AVAILABILITY_LABEL, type Role, type ShownAvailability } from "@/lib/types";
+import type { ChatListItem, ChatMessage, ConversationHeader, GroupMember } from "@/lib/chat";
+import { AVAILABILITY_LABEL, type Role } from "@/lib/types";
 import { previewKind } from "./bubble";
+import { CategoryLabel, GroupAdminTools, LeaveGroup, MemberRow, MemberSheet } from "./group";
 
 export const QUICK_REACTIONS = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
 
@@ -425,36 +426,30 @@ export function ConversationMenu({
   );
 }
 
-type Member = { id: string; username: string; nickname: string; avatar_url: string | null; role: Role; conv_role: "MEMBER" | "ADMIN"; availability: ShownAvailability | null };
-
-/** Informações da conversa (tocar no cabeçalho): perfil, descrição, integrantes, fixadas. */
+/** Informações da conversa (tocar no cabeçalho): perfil, descrição, integrantes, fixadas e administração. */
 export function ConversationInfo({
   open,
   header,
+  meId,
+  members,
   onClose,
   onJump,
+  onChanged,
 }: {
   open: boolean;
   header: ConversationHeader;
+  meId: string;
+  members: GroupMember[] | null;
   onClose: () => void;
   onJump: (id: string) => void;
+  onChanged: () => void;
 }) {
-  const [members, setMembers] = useState<Member[] | null>(null);
-  useEffect(() => {
-    if (!open || header.kind === "DIRECT") return;
-    let alive = true;
-    void supabaseBrowser()
-      .rpc("conversation_members_list", { p_conv: header.id })
-      .then(({ data }) => alive && setMembers((data ?? []) as Member[]));
-    return () => {
-      alive = false;
-    };
-  }, [open, header.id, header.kind]);
-
+  const [member, setMember] = useState<GroupMember | null>(null);
   const p = header.partner;
   const title = p ? p.nickname : (header.title ?? "Grupo");
   return (
-    <Sheet open={open} onClose={onClose} title={header.kind === "DIRECT" ? "Dados do contato" : "Dados do grupo"}>
+    <>
+    <Sheet open={open && !member} onClose={onClose} title={header.kind === "DIRECT" ? "Dados do contato" : "Dados do grupo"}>
       <div className="flex flex-col items-center gap-2 text-center">
         {p ? (
           <Avatar name={p.nickname} url={p.avatar_url} role={p.role} size={88} />
@@ -462,6 +457,7 @@ export function ConversationInfo({
           <ConvAvatar c={{ kind: header.kind, title, avatar_url: header.avatar_url, partner_role: null }} size={88} />
         )}
         <h3 className="font-display text-2xl">{title}</h3>
+        <CategoryLabel header={header} />
         {p ? (
           <>
             <span className="flex items-center gap-2 text-sm text-texto-3">
@@ -494,6 +490,8 @@ export function ConversationInfo({
 
       {open ? <SharedMedia conversationId={header.id} onPick={(id) => { onClose(); onJump(id); }} /> : null}
 
+      {header.kind !== "DIRECT" && header.is_admin ? <GroupAdminTools header={header} meId={meId} onChanged={onChanged} /> : null}
+
       {header.kind !== "DIRECT" ? (
         <section className="flex flex-col gap-1">
           <h4 className="text-sm font-bold text-texto-2">Integrantes · {header.members_count}</h4>
@@ -502,22 +500,17 @@ export function ConversationInfo({
           ) : (
             <ul className="flex flex-col">
               {members.map((u) => (
-                <li key={u.id}>
-                  <Link href={`/social/perfil/${u.username}`} className="flex items-center gap-3 border-b border-uva-clara py-2 text-texto no-underline">
-                    <Avatar name={u.nickname} url={u.avatar_url} role={u.role} size={40} />
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <strong className="truncate">{u.nickname}</strong>
-                      <span className="text-xs text-texto-3">{u.availability ? AVAILABILITY_LABEL[u.availability] : `@${u.username}`}</span>
-                    </span>
-                    <RoleBadge role={u.role} />
-                  </Link>
-                </li>
+                <MemberRow key={u.id} u={u} meId={meId} onOpen={setMember} />
               ))}
             </ul>
           )}
         </section>
       ) : null}
+
+      {header.kind === "GROUP" ? <LeaveGroup conversationId={header.id} title={title} /> : null}
     </Sheet>
+    <MemberSheet u={member} header={header} meId={meId} onClose={() => setMember(null)} onChanged={onChanged} />
+    </>
   );
 }
 
